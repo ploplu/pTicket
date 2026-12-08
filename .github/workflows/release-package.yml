@@ -33,10 +33,17 @@ jobs:
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ env.TAG }}
+      # The repository uses SHA-256 object names, which actions/checkout cannot fetch ("mismatched algorithms").
+      - name: Check out the tag
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
+            fetch -q --depth 1 origin "refs/tags/${TAG}:refs/tags/${TAG}"
+          git checkout -q "refs/tags/${TAG}"
+          git log -1 --format='%H %s'
 
       - uses: shivammathur/setup-php@v2
         with:
