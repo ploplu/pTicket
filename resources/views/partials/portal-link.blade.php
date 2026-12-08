@@ -1,0 +1,1 @@
+<a href="{{ $link->url }}" @if ($link->new_tab) target="_blank" rel="noopener noreferrer" @endif>{{ $link->text() }}@if ($link->new_tab)<span class="sr-only"> ({{ __('portal.new_tab') }})</span>@endif</a>

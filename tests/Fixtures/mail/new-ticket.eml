@@ -1,0 +1,35 @@
+From: "Alice =?UTF-8?Q?M=C3=BCller?=" <Alice@Customer.example>
+To: Support <support@helpdesk.example>
+Cc: boss@customer.example
+Subject: Printer broken
+Message-ID: <new-1@customer.example>
+Date: Mon, 19 Oct 2026 10:00:00 +0200
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="b1"
+
+--b1
+Content-Type: multipart/alternative; boundary="b2"
+
+--b2
+Content-Type: text/plain; charset=UTF-8
+
+Hello, the printer is broken.
+--b2
+Content-Type: text/html; charset=UTF-8
+
+<p onclick="steal()">Hello, the <b>printer</b> is broken.<script>alert(1)</script></p><a href="javascript:alert(1)">x</a><img src="cid:logo123">
+--b2--
+--b1
+Content-Type: text/plain; name="../../evil log.txt"
+Content-Disposition: attachment; filename="../../evil log.txt"
+Content-Transfer-Encoding: base64
+
+ZXJyb3IgbG9n
+--b1
+Content-Type: image/png; name="logo.png"
+Content-Disposition: inline; filename="logo.png"
+Content-ID: <logo123>
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgo=
+--b1--

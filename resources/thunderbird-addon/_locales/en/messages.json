@@ -1,0 +1,229 @@
+{
+    "extensionName": {
+        "message": "Helpdesk"
+    },
+    "extensionDescription": {
+        "message": "Work on helpdesk tickets in Thunderbird: open the helpdesk in a space, turn e-mails into tickets or add them to existing ones."
+    },
+    "spaceTitle": {
+        "message": "Helpdesk"
+    },
+    "menuCreate": {
+        "message": "Helpdesk: create ticket"
+    },
+    "menuAdd": {
+        "message": "Helpdesk: add to ticket…"
+    },
+    "createTicket": {
+        "message": "Create ticket"
+    },
+    "create": {
+        "message": "Create"
+    },
+    "defaultQueue": {
+        "message": "Default queue"
+    },
+    "addToTicket": {
+        "message": "Add to ticket"
+    },
+    "add": {
+        "message": "Add"
+    },
+    "search": {
+        "message": "Search"
+    },
+    "searchPlaceholder": {
+        "message": "Ticket number or subject"
+    },
+    "searching": {
+        "message": "Searching…"
+    },
+    "sending": {
+        "message": "Sending to the helpdesk…"
+    },
+    "senderTickets": {
+        "message": "Open tickets of this sender"
+    },
+    "alreadyInTicket": {
+        "message": "This e-mail is in"
+    },
+    "noTickets": {
+        "message": "No tickets found."
+    },
+    "noMessage": {
+        "message": "No message is displayed."
+    },
+    "messagesSelected": {
+        "message": "$COUNT$ messages selected",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "openHelpdesk": {
+        "message": "Open helpdesk"
+    },
+    "openSettings": {
+        "message": "Open settings"
+    },
+    "result_created": {
+        "message": "Ticket $NUMBER$ created.",
+        "placeholders": {
+            "number": {
+                "content": "$1"
+            }
+        }
+    },
+    "result_appended": {
+        "message": "Added to ticket $NUMBER$.",
+        "placeholders": {
+            "number": {
+                "content": "$1"
+            }
+        }
+    },
+    "result_duplicate": {
+        "message": "Already in the helpdesk (ticket $NUMBER$).",
+        "placeholders": {
+            "number": {
+                "content": "$1"
+            }
+        }
+    },
+    "result_failed": {
+        "message": "The e-mail could not be sent to the helpdesk."
+    },
+    "resultSummary": {
+        "message": "Created: $CREATED$, added: $APPENDED$, already there: $DUPLICATE$, failed: $FAILED$.",
+        "placeholders": {
+            "created": {
+                "content": "$1"
+            },
+            "appended": {
+                "content": "$2"
+            },
+            "duplicate": {
+                "content": "$3"
+            },
+            "failed": {
+                "content": "$4"
+            }
+        }
+    },
+    "serverLabel": {
+        "message": "Helpdesk address"
+    },
+    "openInLabel": {
+        "message": "Open tickets in"
+    },
+    "openInTab": {
+        "message": "a Thunderbird tab"
+    },
+    "openInBrowser": {
+        "message": "the default web browser"
+    },
+    "testing": {
+        "message": "Checking the sign-in…"
+    },
+    "readOnlyKey": {
+        "message": "This sign-in may only read tickets: creating tickets will fail."
+    },
+    "errorNotConfigured": {
+        "message": "Sign in to the helpdesk in the add-on settings."
+    },
+    "errorNetwork": {
+        "message": "Cannot reach $SERVER$. Check the address and that Thunderbird trusts its certificate.",
+        "placeholders": {
+            "server": {
+                "content": "$1"
+            }
+        }
+    },
+    "errorServerUrl": {
+        "message": "Enter a valid address, e.g. https://helpdesk.example.com"
+    },
+    "errorPermission": {
+        "message": "The add-on needs permission to contact the helpdesk."
+    },
+    "oneMessageSelected": {
+        "message": "1 message selected"
+    },
+    "close": {
+        "message": "Close"
+    },
+    "errorSignedOut": {
+        "message": "You are signed out of the helpdesk. Sign in again in the add-on settings."
+    },
+    "accountTitle": {
+        "message": "Account"
+    },
+    "emailLabel": {
+        "message": "E-mail or username"
+    },
+    "passwordLabel": {
+        "message": "Password"
+    },
+    "signInHint": {
+        "message": "Your helpdesk account, as on the website. The password is not stored: the add-on gets its own sign-in, which you can end here or on the website under Account → Security."
+    },
+    "signIn": {
+        "message": "Sign in"
+    },
+    "signingIn": {
+        "message": "Signing in…"
+    },
+    "signOut": {
+        "message": "Sign out"
+    },
+    "signedOut": {
+        "message": "Signed out."
+    },
+    "codeLabel": {
+        "message": "Code"
+    },
+    "mfaTotp": {
+        "message": "Enter the code from your authenticator app."
+    },
+    "mfaEmail": {
+        "message": "We sent a code to your e-mail address. Enter it here."
+    },
+    "confirm": {
+        "message": "Confirm"
+    },
+    "resendCode": {
+        "message": "Send a new code"
+    },
+    "cancel": {
+        "message": "Cancel"
+    },
+    "or": {
+        "message": "or"
+    },
+    "microsoftSignIn": {
+        "message": "Sign in with Microsoft"
+    },
+    "microsoftWait": {
+        "message": "Finish signing in with Microsoft in your web browser. The helpdesk page there shows this number:"
+    },
+    "microsoftWaitHint": {
+        "message": "Continue in the browser only if the numbers match. This window updates by itself once you are signed in."
+    },
+    "microsoftExpired": {
+        "message": "The sign-in with Microsoft took too long. Please try again."
+    },
+    "signedInAs": {
+        "message": "Signed in as $NAME$ ($EMAIL$), $QUEUES$ queues.",
+        "placeholders": {
+            "name": {
+                "content": "$1"
+            },
+            "email": {
+                "content": "$2"
+            },
+            "queues": {
+                "content": "$3"
+            }
+        }
+    }
+}

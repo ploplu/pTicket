@@ -1,0 +1,9 @@
+body { max-width: 520px; }
+input, select { width: 100%; }
+input[readonly] { color: var(--muted); }
+.actions { margin-top: 16px; }
+.account { margin-top: 18px; border-top: 1px solid var(--line); }
+.or { display: flex; align-items: center; gap: 10px; color: var(--muted); margin: 14px 0 10px; }
+.or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+button.microsoft { display: inline-flex; align-items: center; gap: 8px; }
+.check-number { font-size: 28px; font-weight: 700; letter-spacing: .3em; margin: 6px 0 10px; font-variant-numeric: tabular-nums; }

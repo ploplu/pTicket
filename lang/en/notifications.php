@@ -1,0 +1,37 @@
+<?php
+
+return [
+    'title' => 'Notifications',
+    'intro' => 'About tickets you own or follow, and when colleagues mention you. Click one to open the ticket.',
+    'bell' => '{0} Notifications|{1} Notifications: 1 unread|[2,*] Notifications: :count unread',
+    'none' => 'No notifications yet.',
+    'read_all' => 'Mark all as read',
+    'all_read' => 'All notifications are marked as read.',
+    'gone' => 'That ticket no longer exists or you can no longer see it.',
+    'open' => 'Open the ticket',
+    'mail_footer' => 'You get this mail because of your notification settings in the helpdesk (Account → Notifications).',
+    'kinds' => [
+        'assigned' => ':actor assigned a ticket to you',
+        'reply' => ':actor answered',
+        'note' => ':actor added a note',
+        'mention' => ':actor mentioned you in a note',
+        'pending' => 'Your reminder is due',
+    ],
+    'settings' => 'Notifications',
+    'settings_intro' => 'You always see your notifications under 🔔. Tick the ones you also want by mail.',
+    'settings_kinds' => [
+        'assigned' => 'A ticket is assigned to me',
+        'reply' => 'A customer answers on a ticket I own or follow',
+        'note' => 'A colleague adds a note on a ticket I own or follow',
+        'mention' => 'A colleague mentions me in a note',
+        'pending' => 'A pending reminder of my ticket is due',
+    ],
+    'saved' => 'Notification settings saved.',
+    'follow' => 'Follow',
+    'following_button' => 'Following',
+    'follow_hint' => 'Followers are told about customer answers and colleagues\' notes on this ticket.',
+    'following' => 'You now follow this ticket.',
+    'unfollowed' => 'You no longer follow this ticket.',
+    'mention' => 'Notify colleagues',
+    'mention_hint' => 'They are named at the top of the note, notified, and follow the ticket from now on.',
+];

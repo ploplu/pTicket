@@ -1,0 +1,41 @@
+{
+    "manifest_version": 3,
+    "name": "__MSG_extensionName__",
+    "description": "__MSG_extensionDescription__",
+    "version": "1.2.0",
+    "default_locale": "en",
+    "author": "Helpdesk",
+    "browser_specific_settings": {
+        "gecko": {
+            "id": "helpdesk-addon@helpdesk.local",
+            "strict_min_version": "128.0"
+        }
+    },
+    "icons": {
+        "32": "icons/helpdesk.svg",
+        "64": "icons/helpdesk.svg"
+    },
+    "background": {
+        "scripts": [
+            "lib/api.js",
+            "background.js"
+        ]
+    },
+    "permissions": [
+        "messagesRead",
+        "menus",
+        "storage"
+    ],
+    "optional_host_permissions": [
+        "https://*/*",
+        "http://*/*"
+    ],
+    "message_display_action": {
+        "default_title": "__MSG_extensionName__",
+        "default_icon": "icons/helpdesk.svg",
+        "default_popup": "popup/popup.html"
+    },
+    "options_ui": {
+        "page": "options/options.html"
+    }
+}

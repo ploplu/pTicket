@@ -1,0 +1,114 @@
+# Publishes a release: pushing a tag vX.Y.Z (git tag v1.4.0 && git push origin v1.4.0) creates the GitHub
+# release with the notes of that version from CHANGELOG.md and attaches
+#
+#   ticket-X.Y.Z.zip           the signed full package (program + vendor/), for new installations and updates
+#   ticket-A.B.C-to-X.Y.Z.zip  a small signed update package from the previous release (only what changed)
+#   ticket-install.php         the one-file installer for shared hosting
+#
+# Installations download these under Administration → Updates or with `php artisan ticket:update`, and accept
+# them only with a valid signature of release-key.pub. The signing key comes from the repository secret
+# TICKET_SIGNING_KEY (the content of signing.key, see README → Releases). Without it nothing is published.
+#
+# Also by hand for an existing tag: Actions → Release package → Run workflow.
+name: Release package
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag, e.g. v1.4.0'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, dom, fileinfo, gd, intl, zip, sodium, pdo_sqlite
+          tools: composer:v2
+          coverage: none
+
+      - name: VERSION must match the tag
+        run: |
+          v="$(head -n1 VERSION | tr -d '\r\n ')"
+          if [ "v$v" != "$TAG" ]; then
+            echo "::error::VERSION says $v, but the tag is $TAG"
+            exit 1
+          fi
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+
+      - name: The signing key must be set
+        env:
+          KEY: ${{ secrets.TICKET_SIGNING_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::The repository secret TICKET_SIGNING_KEY is missing (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/signing.key"
+
+      - name: Install the PHP libraries (no development packages)
+        run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress
+
+      - name: File list of the previous release (for the small update package)
+        run: |
+          mkdir -p build/manifests
+          prev="$(gh release list --exclude-drafts --exclude-pre-releases --limit 50 --json tagName -q '.[].tagName' \
+            | sed 's/^v//' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' \
+            | while read -r t; do if [ "$(printf '%s\n%s\n' "$t" "$VERSION" | sort -V | head -n1)" = "$t" ] && [ "$t" != "$VERSION" ]; then echo "$t"; fi; done \
+            | sort -V | tail -n1)"
+          if [ -n "$prev" ] && gh release download "v$prev" --pattern "ticket-$prev.zip" --dir "$RUNNER_TEMP/prev"; then
+            unzip -p "$RUNNER_TEMP/prev/ticket-$prev.zip" release.json > "build/manifests/$prev.json"
+            echo "PREVIOUS=$prev" >> "$GITHUB_ENV"
+            echo "Previous release: $prev"
+          else
+            echo "No previous release package: only the full package is built."
+          fi
+
+      - name: Build the signed packages
+        env:
+          TICKET_RELEASE_PRIVATE_KEY: ${{ runner.temp }}/signing.key
+          TICKET_RELEASE_OUTPUT: build
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force --no-interaction
+          php artisan ticket:release --force
+          if [ -n "${PREVIOUS:-}" ]; then php artisan ticket:release --from="$PREVIOUS" --force; fi
+          rm -f .env "$RUNNER_TEMP/signing.key"
+          ls -l build/*.zip
+
+      - name: Release notes from CHANGELOG.md
+        run: |
+          awk -v v="$VERSION" '
+            /^## / { if (found) exit; if (index($0, "## " v " ") == 1 || $0 == "## " v) { found = 1; next } }
+            found { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if [ ! -s "$RUNNER_TEMP/notes.md" ]; then echo "See CHANGELOG.md." > "$RUNNER_TEMP/notes.md"; fi
+          cat "$RUNNER_TEMP/notes.md"
+
+      - name: Create the release (or update an existing one) and attach the files
+        run: |
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --title "pTicket $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          elif [ -z "$(gh release view "$TAG" --json body -q .body)" ]; then
+            gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+          gh release upload "$TAG" build/ticket-*.zip installer/ticket-install.php --clobber

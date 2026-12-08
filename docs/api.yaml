@@ -1,0 +1,301 @@
+openapi: 3.0.3
+info:
+  title: Ticket System REST API
+  version: "1.0"
+  description: "Create, read and update tickets from other systems.\n\n\
+    **Authentication:** send an API key as `X-Api-Key: tk_...` or `Authorization: Bearer tk_...`.
+    Create keys with `php artisan ticket:api-key create --user=<staff email> --name=<label>`.
+    A key acts as its staff user: it sees and changes only tickets in that user's queues,
+    and the same lifecycle rules apply as in the web interface (deleted tickets are final).\n\n\
+    **Scopes:** `tickets:read` (GET endpoints), `tickets:write` (POST/PATCH).\n\n\
+    **Limits:** 120 requests per minute per key (`TICKET_API_RATE_LIMIT`); see the
+    `X-RateLimit-*` response headers. All responses are JSON. Validation errors return 422
+    with `{message, errors: {field: [..]}}`."
+servers:
+  - url: https://helpdesk.example.com/api/v1
+security:
+  - ApiKey: []
+  - Bearer: []
+
+paths:
+  /tickets:
+    get:
+      summary: List tickets
+      parameters:
+        - { name: queue_id, in: query, schema: { type: integer } }
+        - { name: state, in: query, schema: { type: string, enum: [active, new, closed, deleted, all], default: all } }
+        - { name: q, in: query, description: "Search number, subject, customer name or email", schema: { type: string } }
+        - { name: customer_email, in: query, schema: { type: string, format: email } }
+        - { name: message_id, in: query, description: "Tickets containing the e-mail with this Message-ID (brackets optional)", schema: { type: string } }
+        - { name: updated_since, in: query, schema: { type: string, format: date-time } }
+        - { name: tag, in: query, description: "Only tickets with this tag (case-insensitive)", schema: { type: string } }
+        - { name: sort, in: query, schema: { type: string, enum: [activity, created, priority, number], default: activity } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+      responses:
+        "200":
+          description: "Paginated tickets"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Ticket" } }
+                  links: { type: object }
+                  meta: { type: object, properties: { current_page: { type: integer }, last_page: { type: integer }, total: { type: integer } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      summary: Create a ticket
+      description: "The customer is created when the email address is new. Fires the ticket_created event rules and new-ticket alerts."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customer_email, subject, body]
+              properties:
+                customer_email: { type: string, format: email }
+                customer_name: { type: string }
+                subject: { type: string, maxLength: 250 }
+                body: { type: string, description: "The customer's message" }
+                format: { type: string, enum: [text, html], default: text }
+                queue_id: { type: integer, description: "Defaults to the system default queue (or the key user's first queue)" }
+                priority: { type: integer, minimum: 1, maximum: 5, default: 3 }
+                owner_id: { type: integer }
+                fields: { type: object, additionalProperties: true, description: "Custom fields by key, e.g. {\"order_no\": \"4711\"}" }
+            example:
+              customer_email: buyer@example.com
+              customer_name: Web Buyer
+              subject: Order not delivered
+              body: Order 4711 never arrived.
+              priority: 2
+              fields: { order_no: "4711" }
+      responses:
+        "201":
+          description: "Created"
+          headers: { Location: { schema: { type: string } } }
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/Ticket" } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /tickets/{ticket}:
+    parameters:
+      - { name: ticket, in: path, required: true, description: "Ticket id or number (e.g. 20261019-0001)", schema: { type: string } }
+    get:
+      summary: Get a ticket with its conversation
+      description: "Includes internal notes (marked internal: true)."
+      responses:
+        "200": { description: "Ticket", content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/Ticket" } } } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "Not found" }
+    patch:
+      summary: Change ticket properties
+      description: "Send only the properties to change. `owner_id: null` unassigns."
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string, description: "Status slug, e.g. open, paused, closed" }
+                queue_id: { type: integer }
+                owner_id: { type: integer, nullable: true }
+                priority: { type: integer, minimum: 1, maximum: 5 }
+                fields: { type: object, additionalProperties: true }
+                tags: { type: array, items: { type: string, maxLength: 50 }, description: "Replaces all tags; unknown names create new tags, [] removes all" }
+      responses:
+        "200": { description: "Updated ticket", content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/Ticket" } } } } } }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /tickets/{ticket}/articles:
+    parameters:
+      - { name: ticket, in: path, required: true, schema: { type: string } }
+    post:
+      summary: Answer by mail or add an internal note
+      description: "A reply is sent from the queue's mail account, or else from the account the ticket arrived on. When there is neither (e.g. a ticket created through the API in a queue without a sending account), replies are refused with 422 and an error on `mail`; notes always work."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, body]
+              properties:
+                type: { type: string, enum: [reply, note] }
+                body: { type: string }
+                format: { type: string, enum: [text, html], default: text }
+                to: { type: string, description: "Comma-separated addresses (required for reply)" }
+                cc: { type: string }
+                bcc: { type: string }
+                subject: { type: string, description: "Default: RE: <ticket subject> [#number]" }
+                status: { type: string, description: "Status slug to set after a reply" }
+      responses:
+        "201": { description: "Article created", content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/Article" } } } } } }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /queues:
+    get:
+      summary: Queues the key may use
+      responses: { "200": { description: "{data: [{id, name, parent_id}]}" } }
+  /statuses:
+    get:
+      summary: Ticket statuses
+      responses: { "200": { description: "{data: [{id, name, slug, state, active, comment}]} — inactive statuses cannot be set" } }
+
+  /me:
+    get:
+      summary: The key's user, scopes and accessible queues (scope tickets:read) — for testing client settings
+      responses:
+        "200": { description: "{data: {user: {id, name, email}, key: {name, scopes, expires_at}, queues: [{id, name, parent_id}], web_url}}" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /mail/import:
+    post:
+      summary: Import a raw e-mail (scope tickets:write), e.g. from the Thunderbird add-on
+      description: >
+        The message runs through the normal inbound pipeline (attachments, sender lookup,
+        pre-filter tags and classification), but is never trashed by the pre-filter. Without
+        `ticket` it creates a ticket in `queue_id` (default: the default queue) unless the
+        subject or thread headers belong to an existing ticket; with `ticket` it is added to
+        that ticket. A message whose Message-ID is already stored returns 409.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message: { type: string, format: binary, description: "RFC 822 source (.eml), max 50 MB" }
+                ticket: { type: string, description: "Ticket number or id to add the mail to" }
+                queue_id: { type: integer, description: "Queue for a new ticket; must be accessible to the key's user" }
+                mail_account_id: { type: integer, description: "Account the mail counts as received by (default: the ticket's or queue's account)" }
+      responses:
+        "201": { description: "{result: created, data: Ticket}" }
+        "200": { description: "{result: appended, data: Ticket}" }
+        "409": { description: "{result: duplicate, data: Ticket|null} — already imported" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "Ticket not found" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /addon/login:
+    post:
+      summary: Sign in from the Thunderbird add-on (no key needed)
+      description: >
+        Checks the agent's password (or directory login) like the login page, with the same
+        throttling. Without two-step verification the answer carries a new key named
+        "Thunderbird (device)" with both scopes, acting as the agent. With it, the answer
+        carries a token for /addon/login/mfa (valid 10 minutes); for e-mail codes the code is sent.
+        Accounts that have not set up two-step verification yet must sign in on the website first.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, description: "E-mail address, or directory username" }
+                password: { type: string }
+                device: { type: string, maxLength: 60, description: "Shown in the key's name, e.g. Windows" }
+      responses:
+        "201": { description: "{status: signed_in, key: tk_..., user: {id, name, email}} — the key is shown only once" }
+        "200": { description: "{status: mfa, method: totp|email, token}" }
+        "422": { description: "{message, errors: {email}} — wrong login, disabled account, customer account, maintenance or two-step verification not set up" }
+  /addon/login/mfa:
+    post:
+      summary: Finish an add-on sign-in with the second-factor code
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [token, code], properties: { token: { type: string }, code: { type: string } } }
+      responses:
+        "201": { description: "{status: signed_in, key, user}" }
+        "422": { description: "errors.code: wrong code (or too many tries); errors.token: the sign-in expired, start again" }
+  /addon/login/mfa/resend:
+    post:
+      summary: Send a new e-mail code for a pending add-on sign-in
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [token], properties: { token: { type: string } } }
+      responses:
+        "200": { description: "{message}" }
+        "422": { description: "errors.token: the sign-in expired" }
+  /addon/logout:
+    post:
+      summary: Sign the calling key out (any scope)
+      description: Keys from /addon/login are revoked. Keys an admin created are left alone.
+      responses:
+        "204": { description: "Signed out" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+components:
+  securitySchemes:
+    ApiKey: { type: apiKey, in: header, name: X-Api-Key }
+    Bearer: { type: http, scheme: bearer }
+  responses:
+    Unauthorized: { description: "Missing, invalid, revoked or expired key" }
+    Forbidden: { description: "Key lacks the scope, or its user cannot access the ticket/queue" }
+    ValidationError: { description: "{message, errors}" }
+  schemas:
+    Ticket:
+      type: object
+      properties:
+        id: { type: integer }
+        number: { type: string, example: 20261019-0001 }
+        subject: { type: string }
+        web_url: { type: string, description: "The ticket in the web interface" }
+        status: { type: object, properties: { id: { type: integer }, name: { type: string }, slug: { type: string }, state: { type: string, enum: [new, open, paused, closed, deleted] } } }
+        queue: { type: object, nullable: true, properties: { id: { type: integer }, name: { type: string } } }
+        owner: { type: object, nullable: true, properties: { id: { type: integer }, name: { type: string }, email: { type: string } } }
+        customer: { type: object, properties: { id: { type: integer }, name: { type: string }, email: { type: string } } }
+        priority: { type: integer }
+        type:
+          type: object
+          nullable: true
+          properties: { id: { type: integer }, slug: { type: string, example: incident }, name: { type: string } }
+        sla:
+          type: object
+          nullable: true
+          description: "Service level and its running clocks (calendar hours; paused time does not count)"
+          properties:
+            name: { type: string }
+            clocks:
+              type: array
+              items:
+                type: object
+                properties:
+                  metric: { type: string, enum: [first_response, update, solution] }
+                  state: { type: string, enum: [met, missed, running, warning, overdue, paused] }
+                  due_at: { type: string, format: date-time }
+        source: { type: string, enum: [email, phone, manual, api, web] }
+        fields: { type: object, additionalProperties: { type: string } }
+        tags: { type: array, items: { type: string } }
+        articles: { type: array, items: { $ref: "#/components/schemas/Article" } }
+        first_response_at: { type: string, format: date-time, nullable: true }
+        closed_at: { type: string, format: date-time, nullable: true }
+        last_activity_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    Article:
+      type: object
+      properties:
+        id: { type: integer }
+        type: { type: string, enum: [inbound, outbound, note, phone] }
+        internal: { type: boolean }
+        from: { type: string }
+        to: { type: string }
+        cc: { type: string }
+        subject: { type: string }
+        body_text: { type: string }
+        body_html: { type: string, nullable: true }
+        send_status: { type: string, enum: [queued, sent, failed], nullable: true }
+        attachments: { type: array, items: { type: object, properties: { id: { type: integer }, filename: { type: string }, mime: { type: string }, size: { type: integer } } } }
+        created_at: { type: string, format: date-time }

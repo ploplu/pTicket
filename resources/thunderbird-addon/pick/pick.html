@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title data-i18n="extensionName"></title>
+  <link rel="stylesheet" href="../lib/ui.css">
+</head>
+<body>
+  <h1 id="title"></h1>
+  <p id="count" class="muted"></p>
+  <form class="row" id="search-form" hidden>
+    <input type="search" id="search" data-i18n-placeholder="searchPlaceholder" autofocus>
+    <button type="submit" data-i18n="search"></button>
+  </form>
+  <div id="status"></div>
+  <ul class="tickets" id="list"></ul>
+  <p class="row footer" id="close-row" hidden>
+    <button type="button" id="close" data-i18n="close"></button>
+  </p>
+
+  <script src="../lib/api.js"></script>
+  <script src="../lib/ui.js"></script>
+  <script src="pick.js"></script>
+</body>
+</html>

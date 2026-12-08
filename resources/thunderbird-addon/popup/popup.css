@@ -1,0 +1,2 @@
+body { width: 440px; max-height: 600px; }
+#sender { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

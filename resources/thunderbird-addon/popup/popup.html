@@ -1,0 +1,56 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../lib/ui.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div id="setup" hidden>
+    <p id="setup-text" data-i18n="errorNotConfigured"></p>
+    <button type="button" id="open-options" class="primary" data-i18n="openSettings"></button>
+  </div>
+
+  <div id="main" hidden>
+    <h1 id="sender"></h1>
+    <div id="status"></div>
+
+    <section id="known" hidden>
+      <h2 data-i18n="alreadyInTicket"></h2>
+      <ul class="tickets" id="known-list"></ul>
+    </section>
+
+    <section>
+      <h2 data-i18n="createTicket"></h2>
+      <div class="row">
+        <select id="queue" aria-label="Queue"></select>
+        <button type="button" id="create" class="primary" data-i18n="create"></button>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-i18n="addToTicket"></h2>
+      <form class="row" id="search-form">
+        <input type="search" id="search" data-i18n-placeholder="searchPlaceholder">
+        <button type="submit" data-i18n="search"></button>
+      </form>
+      <div id="search-status"></div>
+      <ul class="tickets" id="search-list"></ul>
+    </section>
+
+    <section>
+      <h2 data-i18n="senderTickets"></h2>
+      <div id="sender-status"></div>
+      <ul class="tickets" id="sender-list"></ul>
+    </section>
+
+    <p class="row footer">
+      <button type="button" id="open-helpdesk" data-i18n="openHelpdesk"></button>
+    </p>
+  </div>
+
+  <script src="../lib/api.js"></script>
+  <script src="../lib/ui.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+# Apache 2.4 example (mod_rewrite, mod_ssl, mod_headers). Replace names and paths.
+# Works for Linux and for XAMPP/Apache on Windows (use C:/path/to/ticket/public).
+
+<VirtualHost *:80>
+    ServerName helpdesk.example.com
+    Redirect permanent / https://helpdesk.example.com/
+</VirtualHost>
+
+<VirtualHost *:443>
+    ServerName helpdesk.example.com
+    DocumentRoot /var/www/ticket/public
+
+    SSLEngine on
+    SSLCertificateFile    /etc/letsencrypt/live/helpdesk.example.com/fullchain.pem
+    SSLCertificateKeyFile /etc/letsencrypt/live/helpdesk.example.com/privkey.pem
+    SSLProtocol -all +TLSv1.2 +TLSv1.3
+
+    <Directory /var/www/ticket/public>
+        AllowOverride All
+        Require all granted
+        Options -Indexes +FollowSymLinks
+    </Directory>
+
+    ServerSignature Off
+    LimitRequestBody 26214400
+</VirtualHost>

@@ -1,0 +1,4 @@
+# Never serve the project folder itself: .env, the database, logs and the code
+# must not be reachable from the web. Only public/ is the web root (its own
+# .htaccess allows access again).
+Require all denied

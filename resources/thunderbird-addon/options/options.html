@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../lib/ui.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <label for="server" data-i18n="serverLabel"></label>
+  <input type="url" id="server" required placeholder="https://helpdesk.example.com">
+
+  <label for="openIn" data-i18n="openInLabel"></label>
+  <select id="openIn">
+    <option value="tab" data-i18n="openInTab"></option>
+    <option value="browser" data-i18n="openInBrowser"></option>
+  </select>
+
+  <section class="account">
+    <h2 data-i18n="accountTitle"></h2>
+
+    <div id="signed-in" hidden>
+      <p id="who"></p>
+      <p class="row">
+        <button type="button" id="sign-out" data-i18n="signOut"></button>
+      </p>
+    </div>
+
+    <form id="login-form" hidden>
+      <label for="email" data-i18n="emailLabel"></label>
+      <input type="text" id="email" required autocomplete="username" spellcheck="false">
+
+      <label for="password" data-i18n="passwordLabel"></label>
+      <input type="password" id="password" required autocomplete="current-password">
+      <p class="hint" data-i18n="signInHint"></p>
+
+      <p class="row actions">
+        <button type="submit" class="primary" data-i18n="signIn"></button>
+      </p>
+
+      <div id="microsoft" hidden>
+        <p class="or" data-i18n="or"></p>
+        <button type="button" id="microsoft-sign-in" class="microsoft">
+          <svg width="14" height="14" viewBox="0 0 21 21" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg>
+          <span data-i18n="microsoftSignIn"></span>
+        </button>
+      </div>
+    </form>
+
+    <div id="microsoft-wait" hidden>
+      <p data-i18n="microsoftWait"></p>
+      <p class="check-number" id="microsoft-check"></p>
+      <p class="hint" data-i18n="microsoftWaitHint"></p>
+      <p class="row actions">
+        <button type="button" id="microsoft-cancel" data-i18n="cancel"></button>
+      </p>
+    </div>
+
+    <form id="mfa-form" hidden>
+      <p id="mfa-hint"></p>
+      <label for="code" data-i18n="codeLabel"></label>
+      <input type="text" id="code" required autocomplete="one-time-code" inputmode="numeric" maxlength="10" spellcheck="false">
+
+      <p class="row actions">
+        <button type="submit" class="primary" data-i18n="confirm"></button>
+        <button type="button" id="resend" data-i18n="resendCode" hidden></button>
+        <button type="button" id="cancel" data-i18n="cancel"></button>
+      </p>
+    </form>
+
+    <div id="status"></div>
+  </section>
+
+  <script src="../lib/api.js"></script>
+  <script src="../lib/ui.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
