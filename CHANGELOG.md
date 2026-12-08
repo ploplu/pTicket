@@ -2,6 +2,11 @@
 
 Every release gets a section, newest first. The version number in `VERSION` must match the newest one.
 
+## 1.4.1 (2026-12-08)
+
+- Documentation: **updates from GitHub** in the system chapter (Check for updates, what is new, download, the daily check, git checkouts) and the *Version … is available* warning in the overview. The operations chapter describes the three ways to install (one-file installer, release package, git), the options of `php artisan ticket:update`, the settings `TICKET_GITHUB_REPO`, `TICKET_GITHUB_TOKEN` and `TICKET_UPDATE_CHECK`, and how to publish a release. `docs/shared-hosting.md`: fresh installation with `ticket-install.php`, updates downloaded from GitHub.
+- Release workflow: the tag is checked out with plain git, because `actions/checkout` cannot fetch repositories with SHA-256 object names.
+
 ## 1.4.0 (2026-12-08)
 
 - **Published on GitHub as pTicket** (https://github.com/ploplu/pticket, GPL-3.0). Every release carries a signed full package, a small signed update package from the previous release and a one-file installer, built by a GitHub workflow when a version tag is pushed.
