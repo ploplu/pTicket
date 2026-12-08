@@ -1,6 +1,6 @@
 # pTicket
 
-[![Latest release](https://img.shields.io/github/v/release/ploplu/pTicket)](https://github.com/ploplu/pTicket/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/ploplu/pticket)](https://github.com/ploplu/pticket/releases/latest)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
 Email-driven helpdesk built on Laravel 12 (PHP 8.2+). No Node.js build step: server-rendered pages,
@@ -20,7 +20,7 @@ User documentation: [agent and admin guides](docs/en/README.md).
 ## Install
 
 **One-file installer (shared hosting, no shell):** download `ticket-install.php` from the
-[newest release](https://github.com/ploplu/pTicket/releases/latest), upload only this file into the empty folder
+[newest release](https://github.com/ploplu/pticket/releases/latest), upload only this file into the empty folder
 a domain or sub-domain points at, and open it in the browser (`https://helpdesk.example.com/ticket-install.php`).
 It checks PHP, downloads the release package (with `vendor/`), checks its signature and every file's checksum,
 unpacks it, creates `.env` with a new `APP_KEY` and deletes itself. Then the setup wizard opens. Afterwards point
@@ -33,7 +33,7 @@ and add the cron job (see [docs/shared-hosting.md](docs/shared-hosting.md)).
 **From git:**
 
 ```bash
-git clone https://github.com/ploplu/pTicket.git helpdesk && cd helpdesk
+git clone https://github.com/ploplu/pticket.git helpdesk && cd helpdesk
 ```
 
 then continue with the install script for your system:
@@ -121,7 +121,7 @@ of the key in `release-key.pub`; a package that was changed or signed with anoth
 - **By hand:** after replacing the code, `composer install --no-dev`, then `php artisan migrate --force`
   (or *Run pending migrations* in Administration → Database).
 
-The repository is set with `TICKET_GITHUB_REPO` (default `ploplu/pTicket`). A token (`TICKET_GITHUB_TOKEN`,
+The repository is set with `TICKET_GITHUB_REPO` (default `ploplu/pticket`). A token (`TICKET_GITHUB_TOKEN`,
 fine-grained, *Contents: read-only*) is only needed for a private fork, or past GitHub's 60 anonymous requests
 an hour.
 

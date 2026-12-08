@@ -16,7 +16,7 @@
  */
 declare(strict_types=1);
 
-const TICKET_REPO = 'ploplu/pTicket';
+const TICKET_REPO = 'ploplu/pticket';
 /** release-key.pub: packages signed with another key are refused. */
 const TICKET_PUBLIC_KEY = 'WWPVQyYiU1s/0bIpTHSZ/A4Gu1h/irIIO4bGAj2oviU=';
 const TICKET_PACKAGE = '/^ticket-(\d{1,4}\.\d{1,4}\.\d{1,4})\.zip$/';

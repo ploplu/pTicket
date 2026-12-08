@@ -65,7 +65,7 @@ return [
         // their signed packages from there. A token is only needed for a private fork
         // (fine-grained, "Contents: read-only") or past GitHub's 60 anonymous requests an hour.
         'github' => [
-            'repo' => env('TICKET_GITHUB_REPO', 'ploplu/pTicket'),
+            'repo' => env('TICKET_GITHUB_REPO', 'ploplu/pticket'),
             'token' => env('TICKET_GITHUB_TOKEN'),
             // Look for a new release once a day (scheduler) and mention it on the admin overview.
             'daily_check' => (bool) env('TICKET_UPDATE_CHECK', true),
