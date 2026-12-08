@@ -33,6 +33,7 @@ At the top of the overview, a red box lists problems that need attention. When a
 | *Mail account "…" has not fetched mail for over an hour* | The scheduler (cron / Task Scheduler) is probably not running. See [Operations](10-operations.md#the-scheduler). |
 | *Country filtering is on but the GeoIP database is missing* | Run `php artisan ticket:geoip-update` with a MaxMind license key. |
 | *… background job(s) failed* | Open the [Jobs log](09-system.md#failed-jobs): the failed jobs are listed at the top with the reason. Fix the cause, then remove the entry. |
+| *Version … is available. See Administration → Updates.* | A new release is out on GitHub (checked once a day). Download and install it under [Updates](09-system.md#new-versions-from-github). |
 | *An update did not finish* | Open [Updates](09-system.md#updates): continue or roll back the update, or close the message after a failed one. |
 | *The jobs log has … error(s) from the last 24 hours* | Open the [Jobs log](09-system.md#jobs-log) and filter on *Errors only* to see what failed and why. |
 | *Queue … has no mail account to send from* | Set **Send answers from** on that queue. Otherwise tickets created by hand, phone or API cannot be answered. |

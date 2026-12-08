@@ -4,13 +4,35 @@ This chapter is for whoever runs the server. More technical details are in the [
 
 ## Requirements
 
-- PHP 8.2 or newer with `pdo`, `pdo_sqlite` and/or `pdo_mysql`, `openssl`, `mbstring`, `intl`, `gd`, `zip`, `fileinfo`, `curl`, `tokenizer`, `xml`, `ctype` (`sodium` recommended for encrypted backups, `ldap` for directory sign-in)
-- Composer 2
+- PHP 8.2 or newer with `pdo`, `pdo_sqlite` and/or `pdo_mysql`, `openssl`, `mbstring`, `intl`, `gd`, `zip`, `fileinfo`, `curl`, `tokenizer`, `xml`, `ctype`, `sodium` (checks the signature of updates; also used for encrypted backups), `ldap` for directory sign-in
+- Composer 2, only when installing from git (the release packages and the one-file installer contain `vendor/`)
 - SQLite (default, no database server needed) or MySQL/MariaDB
 - A TLS certificate: HTTPS is enforced once installation is complete
 - No Node.js and no background daemon: everything runs through PHP and the scheduler
 
 ## Installation
+
+There are three ways. All of them end in the setup wizard.
+
+### One-file installer (shared hosting, no SSH)
+
+1. Download `ticket-install.php` from the [newest release](https://github.com/ploplu/pticket/releases/latest).
+2. Upload only this file into the empty folder that should hold the helpdesk, best the folder a domain or sub-domain points at.
+3. Open it in the browser, for example `https://helpdesk.example.com/ticket-install.php`.
+
+It checks PHP (version, extensions, a database driver, `sodium`, HTTPS downloads, a writable folder) and lists what is missing. Then it downloads the newest release package from GitHub, checks its signature against the key built into the installer and every file against its checksum, unpacks it, creates `.env` with a new `APP_KEY` and deletes itself. The setup wizard opens.
+
+Afterwards, point the domain's document root at the `public/` folder if the hosting panel allows it. Otherwise the `.htaccess` it wrote routes every request into `public/` (Apache). Then add the cron job (see [The scheduler](#the-scheduler) and [shared-hosting.md](../../shared-hosting.md)).
+
+### Release package
+
+Download `ticket-x.y.z.zip` from the [releases](https://github.com/ploplu/pticket/releases), unpack its `files/` folder into the installation folder, copy `.env.example` to `.env`, set `APP_KEY` (`php artisan key:generate`) and open `/install`.
+
+### From git, with the install scripts
+
+```bash
+git clone https://github.com/ploplu/pticket.git helpdesk && cd helpdesk
+```
 
 **Linux:**
 
@@ -106,12 +128,35 @@ The tasks that run every minute (fetch scheduling, time events, the queue worker
 | `php artisan ticket:restore <file> [--with-env]` | Restore a backup |
 | `php artisan ticket:db-move {sqlite\|mysql} …` | Move to another database |
 | `php artisan ticket:release [--from=<version>] [--keys]` | Build a signed update package (on the PC with the source code) |
-| `php artisan ticket:update <package.zip> [--rollback]` | Install an update package, or undo an interrupted update |
+| `php artisan ticket:update [<package.zip>] [--check] [--rollback] [--yes]` | Update from GitHub (no file given), install a package file, only check for a new version, or undo an interrupted update |
 | `php artisan ticket:cron` | Run the due scheduled tasks in this process (what `cron.php` does) |
 
 ## Updating
 
-The usual way is an update package: Administration → [Updates](09-system.md#updates) takes a backup, replaces the files, updates the database and rolls everything back if a step fails. With SSH: `php artisan ticket:update <package.zip>`.
+The usual way is Administration → [Updates](09-system.md#updates): **Check for updates** finds the newest release on GitHub, **Download** fetches its signed package, and **Install update** takes a backup, replaces the files, updates the database and rolls everything back if a step fails.
+
+On the command line:
+
+| Command | What it does |
+|---|---|
+| `php artisan ticket:update --check` | Only checks GitHub. Exit code 10 means a new version is available, 0 that it is up to date (for monitoring scripts). |
+| `php artisan ticket:update` | Downloads the newest release from GitHub and installs it, after asking. `--yes` skips the question. |
+| `php artisan ticket:update <package.zip>` | Installs a package file. |
+| `php artisan ticket:update --rollback` | Undoes an interrupted update. |
+
+Packages are installed exactly as on the Updates page, backup and automatic rollback included.
+
+**Git checkouts:** in an installation made with `git clone` (it has a `.git` folder), `php artisan ticket:update` takes a backup, runs `git pull --ff-only`, `composer install` when `composer.lock` changed (without development packages if they weren't installed before), and the migrations. `--no-backup` skips the backup, for when you have just taken one. The Updates page doesn't install packages there.
+
+**Settings in `.env`:**
+
+| Setting | Purpose |
+|---|---|
+| `TICKET_GITHUB_REPO` | The repository the releases come from, default `ploplu/pticket`. Change it only for your own copy (fork). |
+| `TICKET_GITHUB_TOKEN` | Optional. A fine-grained GitHub token with *Contents: read-only*, for a private repository or when GitHub's 60 anonymous requests an hour per server address are not enough. |
+| `TICKET_UPDATE_CHECK` | `false` turns off the daily check and the overview's *Version … is available* message. |
+
+The server needs outgoing HTTPS to `api.github.com` and `github.com`, and to the GitHub download servers the packages are redirected to. Without it, download the package on a PC and upload it on the Updates page.
 
 By hand, without a package:
 
@@ -120,9 +165,40 @@ By hand, without a package:
 3. `composer install --no-dev`
 4. `php artisan migrate --force`, or **Run pending migrations** under Administration → Database.
 
+## Publishing a release on GitHub
+
+This is for whoever maintains the code. Releases are built on GitHub by the workflow `.github/workflows/release-package.yml`; nothing has to be built on a PC.
+
+**Once:** create the signing key on your PC with `php artisan ticket:release --keys` (see below), and store the content of the private key file (`.ticket-release/signing.key` in your user folder) as the repository secret **`TICKET_SIGNING_KEY`** (GitHub → the repository → *Settings → Secrets and variables → Actions*). Without it the workflow stops and publishes nothing.
+
+**For each new version:**
+
+1. Raise the number in `VERSION` and add its section to `CHANGELOG.md`, headed `## 1.5.0 (date)`.
+2. Commit and push, then tag and push the tag:
+
+   ```bash
+   git tag v1.5.0
+   git push origin v1.5.0
+   ```
+
+The workflow checks that `VERSION` matches the tag, builds the packages with the signing key and creates the release with that version's section of `CHANGELOG.md` as its notes. It attaches:
+
+| File | What it is |
+|---|---|
+| `ticket-1.5.0.zip` | The full signed package (program and `vendor/`): for new installations and for updates from any older version. |
+| `ticket-1.4.0-to-1.5.0.zip` | A small signed update package from the previous release: only what changed. |
+| `ticket-install.php` | The [one-file installer](#one-file-installer-shared-hosting-no-ssh). |
+
+Installations see the new version at their next check. If the workflow failed (for example the secret was missing), fix the cause and run it again for the existing tag: GitHub → *Actions → Release package → Run workflow*, with the tag.
+
+Good to know:
+
+- The repository uses SHA-256 object names, which `actions/checkout` cannot fetch; the workflow checks the tag out with plain git commands instead.
+- The installer has the public key and the list of top-level folders built in. A test (`GitHubUpdateTest`) fails when they no longer match `release-key.pub` and the release contents.
+
 ## Building update packages
 
-Packages are built on the PC that holds the source code, with `php artisan ticket:release`. The version number is in the file `VERSION` (the first version is 1.0.0); `CHANGELOG.md` lists what changed in each version.
+Packages can also be built by hand on the PC that holds the source code, with `php artisan ticket:release`, for example for a server without access to GitHub. The version number is in the file `VERSION` (the first version is 1.0.0); `CHANGELOG.md` lists what changed in each version.
 
 **Once:** create the signing key.
 
@@ -133,7 +209,7 @@ php artisan ticket:release --keys
 - The **private key** is written to `.ticket-release/signing.key` in your user folder (`TICKET_RELEASE_PRIVATE_KEY` changes the place). Keep it there, back it up, and never upload it: whoever has it can build packages that your installations accept. If it is lost, installations accept new packages only after `release-key.pub` was replaced on them by hand.
 - The **public key** is written to `release-key.pub` in the project. It ships with every release; installations check packages against it.
 
-Then record the first version with `php artisan ticket:release` and install that code on the servers one last time the old way, so they have `VERSION`, `release-key.pub` and the Updates page.
+The key is created only once; the GitHub releases use the same one (as the `TICKET_SIGNING_KEY` secret).
 
 **For each new version:**
 

@@ -114,7 +114,7 @@ Also available as `php artisan ticket:db-move`.
 
 **System → Updates** installs a new version of the helpdesk from an **update package**, without SSH or Composer. It also shows the installed version.
 
-Packages are built by whoever maintains the code (see [Operations → Building update packages](10-operations.md#building-update-packages)). There are two kinds:
+New versions are published as releases on GitHub ([ploplu/pticket](https://github.com/ploplu/pticket/releases)), each with its signed packages. The helpdesk fetches them itself (see [New versions from GitHub](#new-versions-from-github)). Packages can also be built by hand from the source code (see [Operations → Building update packages](10-operations.md#building-update-packages)) and uploaded. There are two kinds:
 
 - a **full package** (`ticket-1.1.0.zip`) holds the whole program and installs over any older version;
 - an **update package** (`ticket-1.0.0-to-1.1.0.zip`) holds only the files that changed since one version and installs only over exactly that version. It is much smaller.
@@ -123,9 +123,24 @@ Every package is signed. The helpdesk accepts only packages signed with the key 
 
 ![An update package, checked and ready to install](../images/admin-updates.png)
 
+### New versions from GitHub
+
+The box **New versions from GitHub** at the top of the page:
+
+1. Click **Check for updates**. The page shows the newest release, *Version … is available* or *Version … is up to date*, and when it last checked.
+2. **What is new** lists the changes of that version (from its release notes); **Release on GitHub** opens the release page.
+3. Click **Download …**. The package is downloaded into the update folder and compared with its SHA-256 checksum on GitHub. It then appears under **Packages** and is checked like an uploaded one, signature included.
+4. Install it as described below.
+
+The helpdesk also checks once a day by itself. When a new version is out, the [overview](01-overview.md#warnings) says *Version … is available*. It never installs anything without you.
+
+If GitHub cannot be reached, the page says why: no connection from the server, too many requests (GitHub allows 60 an hour per server address without a token), or a repository that doesn't exist. Set `TICKET_GITHUB_TOKEN` in `.env` (see [Operations → Updating](10-operations.md#updating)) when the server shares its address with many others, or for a private copy of the repository.
+
+An installation that is a **git checkout** (installed with `git clone`) is not updated with packages. The page says so; run `php artisan ticket:update` on the server instead.
+
 ### Installing an update
 
-1. **Upload a package.** The page shows the upload limit of the server. A larger package can be copied by FTP into the folder shown on the page (`storage/app/updates`); reload the page and it is listed under **Packages**.
+1. **Download** the package from GitHub (above) or **upload a package.** The page shows the upload limit of the server. A larger package can be copied by FTP into the folder shown on the page (`storage/app/updates`); reload the page and it is listed under **Packages**.
 2. The package is checked right away (or click **Check** next to it). The page shows the new version, how many files are replaced, added and deleted, and when the package was built. It refuses the package, with the reason, when:
    - the signature is wrong: the package was changed, or signed with another key;
    - it is not newer than the installed version, or it is an update package for another version;
@@ -156,7 +171,7 @@ While an update is unfinished or failed, the [overview](01-overview.md#warnings)
 
 - `.env`, the database and `storage` (attachments, logs, backups) are never touched by an update.
 - Installations whose web root is a separate folder (`public_html`, see [shared-hosting.md](../../shared-hosting.md)) get the new styles, scripts and images copied there too. `index.php` and `.htaccess` there are left alone.
-- With SSH, `php artisan ticket:update <package.zip>` does the same on the command line; `php artisan ticket:update --rollback` undoes an interrupted update.
+- With SSH, `php artisan ticket:update` downloads and installs the newest release from GitHub, `php artisan ticket:update <package.zip>` installs a package file, and `php artisan ticket:update --rollback` undoes an interrupted update. See [Operations → Updating](10-operations.md#updating).
 - Installing updates needs the `update:write` permission. The Admin role has it.
 
 ## Audit log

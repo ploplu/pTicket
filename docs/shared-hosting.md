@@ -4,6 +4,10 @@ The ticket system runs on ordinary shared hosting (cPanel, Plesk, DirectAdmin, �
 no background daemon and no database server: SQLite is a file inside the project. This guide moves an
 existing installation from your PC to a hosting account, or sets up a fresh one.
 
+**Just want a fresh helpdesk?** The quickest way is the one-file installer: upload `ticket-install.php`
+from the [newest release](https://github.com/ploplu/pticket/releases/latest) into the empty folder of a
+(sub-)domain and open it in the browser. See [section 5](#5-fresh-installation-instead).
+
 ## 1. Check the host first
 
 Upload **`setup/hosting-check.php`** on its own to the hosting account's web folder (usually
@@ -255,7 +259,18 @@ copy `public/css`, `public/js` and `public/images` into `public_html/` again. Do
 
 ## 5. Fresh installation instead
 
-To start empty on the host, upload the project **without** `.env`, `database/database.sqlite` and
+**With the one-file installer** (no SSH, Composer or FTP of the whole project):
+
+1. Download `ticket-install.php` from the [newest release](https://github.com/ploplu/pticket/releases/latest).
+2. Upload only this file into the empty folder the domain points at, for example `/home/youruser/ticket/`.
+3. Open `https://your-domain/ticket-install.php`. It checks PHP, downloads the release package from GitHub,
+   checks its signature and every file, unpacks it, creates `.env` with a new `APP_KEY` and deletes itself.
+4. The setup wizard opens: database, system name, first administrator.
+5. Point the domain's document root at `ticket/public` (section 2) if the panel allows it. Otherwise the
+   `.htaccess` the installer wrote routes every request into `public/`.
+6. Set the `MAIL_*` lines (3.4), add the cron job (3.8) and check (3.9).
+
+**By hand:** upload the project **without** `.env`, `database/database.sqlite` and
 `storage/app/installed.lock`. Then:
 
 1. Copy `.env.example` to `.env` and set `APP_KEY` to a new random key. If the host has SSH,
@@ -302,20 +317,27 @@ Updates installed with a package (section 8) run them by themselves.
 - **Upload size:** attachments and backup uploads are limited by `upload_max_filesize` and
   `post_max_size` (panel → PHP settings).
 - **Outgoing mail limits:** many hosts cap mails per hour. Large alert groups or event rules can hit it.
-- **Update packages:** a full package is about 50 MB, often more than the upload limit. Use the small
-  update packages (`--from`), or copy the package by FTP into `storage/app/updates` (section 8).
+- **Update packages:** a full package is about 50 MB, often more than the upload limit. *Download* on the
+  Updates page fetches it from GitHub without an upload. Otherwise use the small update packages, or copy
+  the package by FTP into `storage/app/updates` (section 8).
 
 ## 8. Updates
 
 Install new versions under **Administration → Updates**. No SSH, Composer or file copying is needed.
+The helpdesk checks GitHub once a day and the admin overview says when a new version is available.
 
-1. The developer builds a signed package on the PC: raise `VERSION`, then run
-   `php artisan ticket:release --from=<installed version>` for a small package with only the changes, or
-   `php artisan ticket:release` for a full one. See the administrator guide,
-   [Operations → Building update packages](en/admin/10-operations.md#building-update-packages).
-2. On the host, open Administration → Updates and upload the package. If it is larger than the upload
-   limit shown there, copy it by FTP (binary mode) into `ticket/storage/app/updates/` and reload the page.
-3. Check the summary, enter your password and click **Install update**. Keep the page open.
+1. Click **Check for updates**, read **What is new**, then click **Download …**. The signed package of the
+   release is fetched from GitHub into `storage/app/updates/` and checked.
+2. Check the summary, enter your password and click **Install update**. Keep the page open.
+
+If the host blocks outgoing connections to GitHub, download `ticket-x.y.z.zip` (or the small
+`ticket-a.b.c-to-x.y.z.zip` from your installed version) from the
+[releases](https://github.com/ploplu/pticket/releases) on your PC and upload it on the same page. If it is
+larger than the upload limit shown there, copy it by FTP (binary mode) into `ticket/storage/app/updates/`
+and reload the page. Packages built by hand with `php artisan ticket:release` work the same way, see
+[Operations → Building update packages](en/admin/10-operations.md#building-update-packages).
+
+With SSH, `php artisan ticket:update` downloads and installs the newest release in one go.
 
 The page takes a backup first, then unpacks and checks every file, switches to maintenance mode, replaces
 the files, clears the cached configuration and routes, runs the migrations and switches maintenance mode

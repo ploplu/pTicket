@@ -11,4 +11,4 @@ This guide explains the **Administration** area (`/admin`) and how the helpdesk 
 7. [Agent tools](07-agent-tools.md): canned replies, macros, the FAQ
 8. [Portal and appearance](08-portal-appearance.md): the public portal and its settings (language, request form, spam protection, ticket links), languages, portal links, themes, logo, the app and tab icons
 9. [System](09-system.md): settings, API keys, the Thunderbird add-on, backups, database, updates, audit log, jobs log and failed jobs
-10. [Operations](10-operations.md): installation, the scheduler, log files, command line, updating, building update packages, the mobile app, the Thunderbird add-on, security
+10. [Operations](10-operations.md): installation (one-file installer, release package, git), the scheduler, log files, command line, updating from GitHub, publishing a release, building update packages, the mobile app, the Thunderbird add-on, security
