@@ -39,15 +39,30 @@ class Prefilter
             }
 
             $matched[] = $rule->name;
-            $tags = array_merge($tags, (array) $rule->tags); // Every matching rule tags, whatever it does otherwise.
-            $routed = $ruleQueue !== null || $ruleTrash;
 
-            match ($rule->action) {
-                'classify' => $ruleClassification ??= $rule->classification,
-                'queue' => $routed ?: $ruleQueue = $rule->target_queue_id,
-                'trash' => $routed ?: $ruleTrash = true,
-                default => null,
-            };
+            // The first rule that routes wins, and so does the first that classifies.
+            foreach ($rule->actionList() as $action) {
+                $routed = $ruleQueue !== null || $ruleTrash;
+                $queueId = (int) ($action['queue_id'] ?? 0);
+
+                switch ($action['type'] ?? null) {
+                    case 'classify':
+                        $ruleClassification ??= UserClassification::tryFrom((string) ($action['classification'] ?? ''));
+                        break;
+                    case 'queue':
+                        // A deleted queue leaves its id behind in the rule: skip it.
+                        if (! $routed && Queue::whereKey($queueId)->exists()) {
+                            $ruleQueue = $queueId;
+                        }
+                        break;
+                    case 'trash':
+                        $ruleTrash = $ruleTrash || ! $routed;
+                        break;
+                    case 'tag':
+                        $tags = array_merge($tags, (array) ($action['tags'] ?? []));
+                        break;
+                }
+            }
 
             if ($rule->stop_processing) {
                 break;
@@ -88,23 +103,63 @@ class Prefilter
         return new PrefilterDecision($this->defaultQueue($account, $message), false, $classification, $matched, 'default', $byRule, $tags);
     }
 
+    /**
+     * All conditions (or any, per the rule) must match. A rule without
+     * conditions never matches.
+     */
     public function ruleMatches(PrefilterRule $rule, InboundMessage $message): bool
     {
-        $values = match ($rule->match_field) {
-            'recipient' => $message->recipients(),
-            'sender' => [$message->fromEmail],
-            'subject' => [$message->subject],
-            'header' => $rule->header_name ? $message->headerValues($rule->header_name) : [],
-            default => [],
-        };
+        $conditions = $rule->conditionList();
 
-        foreach ($values as $value) {
-            if ($rule->matches($value)) {
+        if ($conditions === []) {
+            return false;
+        }
+
+        foreach ($conditions as $condition) {
+            $hit = $this->conditionMatches($condition, $message);
+
+            if ($rule->match_all && ! $hit) {
+                return false;
+            }
+
+            if (! $rule->match_all && $hit) {
                 return true;
             }
         }
 
-        return false;
+        return $rule->match_all;
+    }
+
+    /**
+     * A positive condition matches when one of the field's values does
+     * (e.g. one of several recipients); a negated one when none does,
+     * so "header does not contain" also holds when the header is missing.
+     *
+     * @param  array<string, mixed>  $condition
+     */
+    public function conditionMatches(array $condition, InboundMessage $message): bool
+    {
+        $header = (string) ($condition['header'] ?? '');
+        $values = match ($condition['field'] ?? null) {
+            'recipient' => $message->recipients(),
+            'sender' => [$message->fromEmail],
+            'subject' => [$message->subject],
+            'header' => $header !== '' ? $message->headerValues($header) : [],
+            default => [],
+        };
+
+        $type = (string) ($condition['type'] ?? 'exact');
+        $pattern = (string) ($condition['pattern'] ?? '');
+        $any = false;
+
+        foreach ($values as $value) {
+            if (PrefilterRule::valueMatches($type, $pattern, (string) $value)) {
+                $any = true;
+                break;
+            }
+        }
+
+        return PrefilterRule::isNegated($type) ? ! $any : $any;
     }
 
     /**

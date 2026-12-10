@@ -2,24 +2,23 @@
 
 namespace App\Models;
 
-use App\Enums\UserClassification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * One step of the inbound pre-filter. Rules run in `position` order.
  *
- * match_field: recipient | sender | subject | header (header_name required)
- * match_type:  exact | wildcard (* and ?) | contains — always case-insensitive
- * action:      queue (target_queue_id) | trash | classify (classification) | tag (tags only)
- * tags:        optional tag names added to the mail's ticket, whatever the action
+ * match_all:  true = every condition must match, false = any one of them
+ * conditions: list of {field, header?, type, pattern}
+ *             field: recipient | sender | subject | header (header = the header's name)
+ *             type:  exact | wildcard (* and ?) | contains, or not_* of these — always case-insensitive
+ * actions:    list of {type: queue, queue_id} | {type: trash} | {type: classify, classification} | {type: tag, tags}
  */
 class PrefilterRule extends Model
 {
     public const FIELDS = ['recipient', 'sender', 'subject', 'header'];
 
-    public const MATCH_TYPES = ['exact', 'wildcard', 'contains'];
+    public const MATCH_TYPES = ['exact', 'wildcard', 'contains', 'not_exact', 'not_wildcard', 'not_contains'];
 
     public const ACTIONS = ['queue', 'trash', 'classify', 'tag'];
 
@@ -28,21 +27,16 @@ class PrefilterRule extends Model
         'position',
         'active',
         'mail_account_id',
-        'match_field',
-        'header_name',
-        'match_type',
-        'pattern',
-        'action',
-        'target_queue_id',
-        'classification',
-        'tags',
+        'match_all',
+        'conditions',
+        'actions',
         'stop_processing',
     ];
 
     protected $attributes = [
         'active' => true,
         'position' => 0,
-        'match_type' => 'exact',
+        'match_all' => true,
         'stop_processing' => true,
     ];
 
@@ -50,15 +44,11 @@ class PrefilterRule extends Model
     {
         return [
             'active' => 'boolean',
+            'match_all' => 'boolean',
             'stop_processing' => 'boolean',
-            'classification' => UserClassification::class,
-            'tags' => 'array',
+            'conditions' => 'array',
+            'actions' => 'array',
         ];
-    }
-
-    public function targetQueue(): BelongsTo
-    {
-        return $this->belongsTo(Queue::class, 'target_queue_id');
     }
 
     /**
@@ -72,12 +62,37 @@ class PrefilterRule extends Model
             ->orderBy('id');
     }
 
-    public function matches(string $value): bool
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function conditionList(): array
+    {
+        return array_values(array_filter((array) $this->conditions, 'is_array'));
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function actionList(): array
+    {
+        return array_values(array_filter((array) $this->actions, 'is_array'));
+    }
+
+    public static function isNegated(string $type): bool
+    {
+        return str_starts_with($type, 'not_');
+    }
+
+    /**
+     * Whether one value matches a pattern, for the positive form of $type
+     * (the caller handles not_*).
+     */
+    public static function valueMatches(string $type, string $pattern, string $value): bool
     {
         $value = mb_strtolower($value);
-        $pattern = mb_strtolower($this->pattern);
+        $pattern = mb_strtolower($pattern);
 
-        return match ($this->match_type) {
+        return match (preg_replace('/^not_/', '', $type)) {
             'wildcard' => (bool) preg_match('/^'.str_replace(['\*', '\?'], ['.*', '.'], preg_quote($pattern, '/')).'$/su', $value),
             'contains' => $pattern !== '' && str_contains($value, $pattern),
             default => $value === $pattern,

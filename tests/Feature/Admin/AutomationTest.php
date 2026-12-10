@@ -221,8 +221,8 @@ class AutomationTest extends AdminTestCase
     public function test_prefilter_rules_can_be_reordered_by_drag_and_drop(): void
     {
         foreach (['A', 'B', 'C', 'D'] as $i => $name) {
-            PrefilterRule::create(['name' => $name, 'position' => $i + 1, 'active' => true, 'match_field' => 'sender',
-                'match_type' => 'contains', 'pattern' => strtolower($name), 'action' => 'trash', 'stop_processing' => true]);
+            PrefilterRule::create(['name' => $name, 'position' => $i + 1, 'active' => true,
+                'conditions' => [['field' => 'sender', 'type' => 'contains', 'pattern' => strtolower($name)]], 'actions' => [['type' => 'trash']], 'stop_processing' => true]);
         }
         $rule = fn (string $name) => PrefilterRule::where('name', $name)->firstOrFail();
         $order = fn () => PrefilterRule::orderBy('position')->pluck('name')->implode('');
@@ -251,18 +251,49 @@ class AutomationTest extends AdminTestCase
         $account = MailAccount::create(['name' => 'Box', 'email' => 'support@helpdesk.example']);
 
         $this->asAdmin()->post(route('admin.prefilter.store'), [
-            'name' => 'Partners to billing', 'active' => '1', 'match_field' => 'sender', 'match_type' => 'wildcard',
-            'pattern' => '*@partner.example', 'action' => 'queue', 'target_queue_id' => (string) $this->billing->id, 'stop_processing' => '1',
+            'name' => 'Partners to billing', 'active' => '1', 'match' => 'all', 'stop_processing' => '1',
+            'conditions' => [
+                ['field' => 'sender', 'type' => 'wildcard', 'pattern' => '*@partner.example'],
+                ['field' => 'subject', 'type' => 'not_contains', 'pattern' => 'spam'],
+                ['field' => '', 'type' => 'exact', 'pattern' => ''],
+            ],
+            'route' => 'queue', 'queue_id' => (string) $this->billing->id, 'classification' => 'non_human', 'tags' => 'Partner',
         ])->assertSessionHasNoErrors();
         $this->asAdmin()->post(route('admin.prefilter.store'), [
-            'name' => 'Mailer header', 'active' => '1', 'match_field' => 'header', 'header_name' => 'X-Mailer', 'match_type' => 'contains',
-            'pattern' => 'bulk', 'action' => 'classify', 'classification' => 'newsletter', 'stop_processing' => '0',
+            'name' => 'Mailer header', 'active' => '1', 'match' => 'any', 'stop_processing' => '0',
+            'conditions' => [['field' => 'header', 'header' => 'X-Mailer', 'type' => 'contains', 'pattern' => 'bulk']],
+            'route' => '', 'classification' => 'newsletter',
         ])->assertSessionHasNoErrors();
-        $this->asAdmin()->post(route('admin.prefilter.store'), ['name' => 'Bad', 'match_field' => 'header', 'match_type' => 'exact', 'pattern' => 'x', 'action' => 'queue'])
-            ->assertSessionHasErrors(['header_name', 'target_queue_id']);
+
+        // Invalid rows, a queue route without a queue and a rule that does nothing are refused.
+        $this->asAdmin()->post(route('admin.prefilter.store'), ['name' => 'Bad',
+            'conditions' => [['field' => 'header', 'type' => 'exact', 'pattern' => 'x'], ['field' => 'sender', 'type' => 'exact', 'pattern' => ' ']],
+            'route' => 'trash',
+        ])->assertSessionHasErrors(['conditions.0.header', 'conditions.1.pattern']);
+        $this->asAdmin()->post(route('admin.prefilter.store'), ['name' => 'Bad', 'conditions' => [['field' => 'sender', 'pattern' => 'x']],
+            'route' => 'queue', 'classification' => 'nonsense',
+        ])->assertSessionHasErrors(['queue_id', 'classification']);
+        $this->asAdmin()->post(route('admin.prefilter.store'), ['name' => 'Bad'])->assertSessionHasErrors(['conditions', 'actions']);
+        $this->assertSame(2, PrefilterRule::count());
 
         [$first, $second] = PrefilterRule::orderBy('position')->get();
-        $this->assertSame(UserClassification::Newsletter, $second->classification);
+        $this->assertTrue($first->match_all);
+        $this->assertCount(2, $first->conditions);
+        $this->assertSame([['type' => 'queue', 'queue_id' => $this->billing->id], ['type' => 'classify', 'classification' => 'non_human'],
+            ['type' => 'tag', 'tags' => ['Partner']]], $first->actions);
+        $this->assertFalse($second->match_all);
+        $this->assertSame([['field' => 'header', 'header' => 'X-Mailer', 'type' => 'contains', 'pattern' => 'bulk']], $second->conditions);
+        $this->assertSame([['type' => 'classify', 'classification' => UserClassification::Newsletter->value]], $second->actions);
+
+        $this->asAdmin()->get(route('admin.prefilter.index'))->assertOk()
+            ->assertSee(__('admin.prefilter.types.not_contains'))->assertSee('Billing');
+        $this->asAdmin()->get(route('admin.prefilter.edit', $first))->assertOk()
+            ->assertSee('value="*@partner.example"', false)
+            // The stored route, queue and classification are preselected, each in its single field.
+            ->assertSee('<option value="queue" selected>', false)
+            ->assertSee('<option value="'.$this->billing->id.'" selected>', false)
+            ->assertSee('<option value="non_human" selected>', false)
+            ->assertDontSee('actions[', false);
 
         $this->asAdmin()->post(route('admin.prefilter.move', $second), ['direction' => 'up']);
         $this->assertSame(['Mailer header', 'Partners to billing'], PrefilterRule::orderBy('position')->pluck('name')->all());

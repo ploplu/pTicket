@@ -24,8 +24,9 @@ class PrefilterRuleController extends AdminController
     public function index(): View
     {
         return view('admin.prefilter.index', [
-            'rules' => PrefilterRule::with('targetQueue')->orderBy('position')->orderBy('id')->get(),
+            'rules' => PrefilterRule::orderBy('position')->orderBy('id')->get(),
             'accounts' => MailAccount::orderBy('name')->pluck('name', 'id'),
+            'queueNames' => Queue::pluck('name', 'id'),
         ]);
     }
 
@@ -167,34 +168,81 @@ class PrefilterRuleController extends AdminController
             'name' => ['required', 'string', 'max:80'],
             'active' => ['boolean'],
             'mail_account_id' => ['nullable', 'integer', 'exists:mail_accounts,id'],
-            'match_field' => ['required', Rule::in(PrefilterRule::FIELDS)],
-            'header_name' => ['nullable', 'required_if:match_field,header', 'string', 'max:100', 'regex:/^[A-Za-z0-9-]+$/'],
-            'match_type' => ['required', Rule::in(PrefilterRule::MATCH_TYPES)],
-            'pattern' => ['required', 'string', 'max:255'],
-            'action' => ['required', Rule::in(PrefilterRule::ACTIONS)],
-            'target_queue_id' => ['nullable', 'required_if:action,queue', 'integer', 'exists:queues,id'],
-            'classification' => ['nullable', 'required_if:action,classify', Rule::enum(UserClassification::class)],
+            'match' => ['nullable', 'in:all,any'],
+            'conditions' => ['array', 'max:20'],
+            'conditions.*.field' => ['nullable', Rule::in(PrefilterRule::FIELDS)],
+            'conditions.*.type' => ['nullable', Rule::in(PrefilterRule::MATCH_TYPES)],
+            'conditions.*.header' => ['nullable', 'string', 'max:100'],
+            'conditions.*.pattern' => ['nullable', 'string', 'max:255'],
+            'route' => ['nullable', 'in:queue,trash'],
+            'queue_id' => ['nullable', 'required_if:route,queue', 'integer', 'exists:queues,id'],
+            'classification' => ['nullable', Rule::enum(UserClassification::class)],
             'tags' => ['nullable', 'string', 'max:2000'],
             'stop_processing' => ['boolean'],
         ]);
 
-        $tags = Tag::parse($data['tags'] ?? null);
-        if ($data['action'] === 'tag' && ! $tags) {
-            throw ValidationException::withMessages(['tags' => __('admin.prefilter.tags_required')]);
+        $errors = [];
+        $conditions = [];
+
+        foreach ((array) $request->input('conditions', []) as $i => $input) {
+            $field = $input['field'] ?? null;
+            if (! $field) {
+                continue;
+            }
+
+            $condition = ['field' => $field, 'type' => $input['type'] ?? 'exact', 'pattern' => (string) ($input['pattern'] ?? '')];
+
+            if ($field === 'header') {
+                $header = trim((string) ($input['header'] ?? ''));
+                if (! preg_match('/^[A-Za-z0-9-]+$/', $header)) {
+                    $errors["conditions.{$i}.header"] = __('admin.prefilter.errors.header');
+                }
+                $condition = ['field' => 'header', 'header' => $header] + $condition;
+            }
+
+            if (trim($condition['pattern']) === '') {
+                $errors["conditions.{$i}.pattern"] = __('admin.prefilter.errors.pattern');
+            }
+
+            $conditions[] = $condition;
+        }
+
+        if (! $conditions && ! $errors) {
+            $errors['conditions'] = __('admin.prefilter.errors.no_conditions');
+        }
+
+        // One slot per kind: a rule routes at most once and classifies at most once.
+        $actions = [];
+
+        if (($data['route'] ?? null) === 'queue') {
+            $actions[] = ['type' => 'queue', 'queue_id' => (int) $data['queue_id']];
+        } elseif (($data['route'] ?? null) === 'trash') {
+            $actions[] = ['type' => 'trash'];
+        }
+
+        if (filled($data['classification'] ?? null)) {
+            $actions[] = ['type' => 'classify', 'classification' => $data['classification']];
+        }
+
+        if ($tags = Tag::parse($data['tags'] ?? null)) {
+            $actions[] = ['type' => 'tag', 'tags' => $tags];
+        }
+
+        if (! $actions) {
+            $errors['actions'] = __('admin.prefilter.errors.no_actions');
+        }
+
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
         }
 
         return [
             'name' => $data['name'],
             'active' => $request->boolean('active'),
             'mail_account_id' => $data['mail_account_id'] ?? null,
-            'match_field' => $data['match_field'],
-            'header_name' => $data['match_field'] === 'header' ? $data['header_name'] : null,
-            'match_type' => $data['match_type'],
-            'pattern' => $data['pattern'],
-            'action' => $data['action'],
-            'target_queue_id' => $data['action'] === 'queue' ? (int) $data['target_queue_id'] : null,
-            'classification' => $data['action'] === 'classify' ? $data['classification'] : null,
-            'tags' => $tags ?: null,
+            'match_all' => ($data['match'] ?? 'all') === 'all',
+            'conditions' => $conditions,
+            'actions' => $actions,
             'stop_processing' => $request->boolean('stop_processing'),
         ];
     }

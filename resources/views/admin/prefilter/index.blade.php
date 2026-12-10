@@ -34,19 +34,25 @@
                         </td>
                         <td>{{ $rule->name }}@unless ($rule->active) <span class="muted small">({{ __('admin.inactive') }})</span>@endunless</td>
                         <td class="small">
-                            {{ __('admin.prefilter.fields.'.$rule->match_field) }}@if ($rule->header_name) <code>{{ $rule->header_name }}</code>@endif
-                            {{ __('admin.prefilter.types.'.$rule->match_type) }} <code>{{ $rule->pattern }}</code>
+                            @foreach ($rule->conditionList() as $condition)
+                                <div>
+                                    @unless ($loop->first)<span class="muted">{{ $rule->match_all ? __('admin.prefilter.and') : __('admin.prefilter.or') }}</span>@endunless
+                                    {{ __('admin.prefilter.fields.'.($condition['field'] ?? 'sender')) }}@if (! empty($condition['header'])) <code>{{ $condition['header'] }}</code>@endif
+                                    {{ __('admin.prefilter.types.'.($condition['type'] ?? 'exact')) }} <code>{{ $condition['pattern'] ?? '' }}</code>
+                                </div>
+                            @endforeach
                         </td>
                         <td class="small">
-                            @switch ($rule->action)
-                                @case('queue') → {{ $rule->targetQueue?->name ?? '?' }} @break
-                                @case('trash') {{ __('admin.prefilter.actions.trash') }} @break
-                                @case('classify') {{ __('admin.prefilter.actions.classify') }}: {{ __('admin.classifications.'.$rule->classification?->value) }} @break
-                                @case('tag') {{ __('admin.prefilter.actions.tag') }} @break
-                            @endswitch
-                            @if ($rule->tags)
-                                <div class="tag-list">@foreach ($rule->tags as $name)<span class="tag">{{ $name }}</span>@endforeach</div>
-                            @endif
+                            @foreach ($rule->actionList() as $action)
+                                <div>
+                                    @switch ($action['type'] ?? null)
+                                        @case('queue') → {{ $queueNames[$action['queue_id'] ?? 0] ?? '?' }} @break
+                                        @case('trash') {{ __('admin.prefilter.actions.trash') }} @break
+                                        @case('classify') {{ __('admin.prefilter.actions.classify') }}: {{ __('admin.classifications.'.($action['classification'] ?? '')) }} @break
+                                        @case('tag') <span class="tag-list">@foreach ((array) ($action['tags'] ?? []) as $name)<span class="tag">{{ $name }}</span>@endforeach</span> @break
+                                    @endswitch
+                                </div>
+                            @endforeach
                             @unless ($rule->stop_processing)<div class="muted">{{ __('admin.prefilter.continues') }}</div>@endunless
                         </td>
                         <td class="small">{{ $rule->mail_account_id ? $accounts[$rule->mail_account_id] ?? '?' : __('admin.prefilter.all_accounts') }}</td>

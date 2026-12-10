@@ -466,7 +466,8 @@ tr.inactive td { color: var(--text-muted); }
 .check-row { display: flex; gap: 1.5rem; align-items: baseline; flex-wrap: wrap; }
 .row-grid { display: grid; gap: .5rem; grid-template-columns: 1fr; margin-bottom: .5rem; padding-bottom: .5rem; border-bottom: 1px dashed var(--border); }
 @media (min-width: 640px) { .row-grid { grid-template-columns: 1fr 1fr 2fr; border-bottom: 0; padding-bottom: 0; } }
-.action-box { border: 1px solid var(--border); border-radius: var(--radius); padding: .75rem 1rem 0; margin-bottom: 1rem; background: var(--surface-2); }
+.stack-tight { display: flex; flex-direction: column; gap: .5rem; }
+.action-box {border: 1px solid var(--border); border-radius: var(--radius); padding: .75rem 1rem 0; margin-bottom: 1rem; background: var(--surface-2); }
 .list-card { margin-bottom: 1rem; }
 .list-card-head { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; margin-bottom: .5rem; }
 .list-card pre { margin: 0 0 .5rem; font-family: inherit; }

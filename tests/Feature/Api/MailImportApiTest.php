@@ -94,8 +94,8 @@ class MailImportApiTest extends TicketTestCase
     public function test_the_prefilter_never_trashes_a_manual_import(): void
     {
         PrefilterRule::create([
-            'name' => 'Burn', 'match_field' => 'subject', 'match_type' => 'contains', 'pattern' => 'fire',
-            'action' => 'trash', 'active' => true, 'stop_processing' => true,
+            'name' => 'Burn', 'conditions' => [['field' => 'subject', 'type' => 'contains', 'pattern' => 'fire']],
+            'actions' => [['type' => 'trash']], 'active' => true, 'stop_processing' => true,
         ]);
 
         $this->import()->assertCreated()->assertJsonPath('result', 'created');

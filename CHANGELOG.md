@@ -2,6 +2,10 @@
 
 Every release gets a section, newest first. The version number in `VERSION` must match the newest one.
 
+## 1.4.2 (2026-12-10)
+
+- **Pre-filter rules with several conditions and several actions.** Under *When*, a rule has as many conditions as needed and says whether **all** of them must match or **any one** is enough. New match types **is not**, **does not match** and **does not contain** (with several recipients they hold when none of them matches; "does not contain" also holds when a header is missing). Under *Then*, one rule can do three things at once: **route the mail** (as usual, to one queue, or to the trash), **classify the sender** and **add tags**. Existing rules are converted on update and work as before.
+
 ## 1.4.1 (2026-12-08)
 
 - Documentation: **updates from GitHub** in the system chapter (Check for updates, what is new, download, the daily check, git checkouts) and the *Version … is available* warning in the overview. The operations chapter describes the three ways to install (one-file installer, release package, git), the options of `php artisan ticket:update`, the settings `TICKET_GITHUB_REPO`, `TICKET_GITHUB_TOKEN` and `TICKET_UPDATE_CHECK`, and how to publish a release. `docs/shared-hosting.md`: fresh installation with `ticket-install.php`, updates downloaded from GitHub.

@@ -20,9 +20,23 @@ class PrefilterTest extends InboundTestCase
         $this->sales = Queue::create(['name' => 'Sales']);
     }
 
-    private function rule(array $attributes): PrefilterRule
+    /**
+     * @param  list<array<string, mixed>>  $conditions
+     * @param  list<array<string, mixed>>  $actions
+     */
+    private function rule(array $conditions, array $actions, array $attributes = []): PrefilterRule
     {
-        return PrefilterRule::create($attributes + ['name' => 'rule '.uniqid()]);
+        return PrefilterRule::create($attributes + ['name' => 'rule '.uniqid(), 'conditions' => $conditions, 'actions' => $actions]);
+    }
+
+    private function when(string $field, string $pattern, string $type = 'exact', ?string $header = null): array
+    {
+        return ['field' => $field, 'type' => $type, 'pattern' => $pattern] + ($header ? ['header' => $header] : []);
+    }
+
+    private function toQueue(Queue $queue): array
+    {
+        return ['type' => 'queue', 'queue_id' => $queue->id];
     }
 
     public function test_alias_routes_by_destination_address(): void
@@ -36,7 +50,7 @@ class PrefilterTest extends InboundTestCase
 
     public function test_recipient_wildcard_rule_routes_to_queue(): void
     {
-        $this->rule(['match_field' => 'recipient', 'match_type' => 'wildcard', 'pattern' => 'sales*@helpdesk.example', 'action' => 'queue', 'target_queue_id' => $this->sales->id]);
+        $this->rule([$this->when('recipient', 'sales*@helpdesk.example', 'wildcard')], [$this->toQueue($this->sales)]);
 
         $this->receive('sales.eml');
         $this->receive('new-ticket.eml');
@@ -46,7 +60,7 @@ class PrefilterTest extends InboundTestCase
 
     public function test_sender_exact_rule_can_trash(): void
     {
-        $this->rule(['match_field' => 'sender', 'match_type' => 'exact', 'pattern' => 'CAROL@bigcorp.example', 'action' => 'trash']);
+        $this->rule([$this->when('sender', 'CAROL@bigcorp.example')], [['type' => 'trash']]);
 
         $this->assertSame('trashed', $this->receive('sales.eml'));
     }
@@ -54,8 +68,8 @@ class PrefilterTest extends InboundTestCase
     public function test_subject_contains_and_header_rules(): void
     {
         $vip = Queue::create(['name' => 'VIP']);
-        $this->rule(['match_field' => 'header', 'header_name' => 'X-Customer-Tier', 'pattern' => 'gold', 'action' => 'queue', 'target_queue_id' => $vip->id, 'position' => 1]);
-        $this->rule(['match_field' => 'subject', 'match_type' => 'contains', 'pattern' => 'QUOTE', 'action' => 'queue', 'target_queue_id' => $this->sales->id, 'position' => 2]);
+        $this->rule([$this->when('header', 'gold', 'exact', 'X-Customer-Tier')], [$this->toQueue($vip)], ['position' => 1]);
+        $this->rule([$this->when('subject', 'QUOTE', 'contains')], [$this->toQueue($this->sales)], ['position' => 2]);
 
         $this->receive('sales.eml');
 
@@ -66,9 +80,9 @@ class PrefilterTest extends InboundTestCase
     public function test_classify_rule_continues_and_updates_known_senders(): void
     {
         User::factory()->create(['email' => 'carol@bigcorp.example']);
-        $this->rule(['match_field' => 'sender', 'match_type' => 'wildcard', 'pattern' => '*@bigcorp.example', 'action' => 'classify',
-            'classification' => 'non_human', 'stop_processing' => false, 'position' => 1]);
-        $this->rule(['match_field' => 'recipient', 'pattern' => 'sales@helpdesk.example', 'action' => 'queue', 'target_queue_id' => $this->sales->id, 'position' => 2]);
+        $this->rule([$this->when('sender', '*@bigcorp.example', 'wildcard')], [['type' => 'classify', 'classification' => 'non_human']],
+            ['stop_processing' => false, 'position' => 1]);
+        $this->rule([$this->when('recipient', 'sales@helpdesk.example')], [$this->toQueue($this->sales)], ['position' => 2]);
 
         $this->receive('sales.eml');
 
@@ -78,8 +92,8 @@ class PrefilterTest extends InboundTestCase
 
     public function test_stop_processing_halts_later_rules(): void
     {
-        $this->rule(['match_field' => 'sender', 'pattern' => 'carol@bigcorp.example', 'action' => 'classify', 'classification' => 'non_human', 'position' => 1]);
-        $this->rule(['match_field' => 'recipient', 'pattern' => 'sales@helpdesk.example', 'action' => 'trash', 'position' => 2]);
+        $this->rule([$this->when('sender', 'carol@bigcorp.example')], [['type' => 'classify', 'classification' => 'non_human']], ['position' => 1]);
+        $this->rule([$this->when('recipient', 'sales@helpdesk.example')], [['type' => 'trash']], ['position' => 2]);
 
         $this->assertSame('created', $this->receive('sales.eml'));
     }
@@ -87,9 +101,69 @@ class PrefilterTest extends InboundTestCase
     public function test_rules_for_other_accounts_are_ignored(): void
     {
         $other = \App\Models\MailAccount::create(['name' => 'Other', 'email' => 'other@helpdesk.example']);
-        $this->rule(['mail_account_id' => $other->id, 'match_field' => 'sender', 'pattern' => 'carol@bigcorp.example', 'action' => 'trash']);
+        $this->rule([$this->when('sender', 'carol@bigcorp.example')], [['type' => 'trash']], ['mail_account_id' => $other->id]);
 
         $this->assertSame('created', $this->receive('sales.eml'));
+    }
+
+    public function test_all_conditions_must_match_unless_any_is_chosen(): void
+    {
+        $conditions = [$this->when('sender', '*@bigcorp.example', 'wildcard'), $this->when('subject', 'invoice', 'contains')];
+        $all = $this->rule($conditions, [['type' => 'trash']]);
+
+        $this->assertSame('created', $this->receive('sales.eml'), 'the subject does not match');
+
+        $all->update(['match_all' => false]);
+        $this->assertSame('trashed', $this->receive('sales.eml', ['sales-1@' => 'sales-2@']));
+    }
+
+    public function test_negated_conditions(): void
+    {
+        $prefilter = app(\App\Mail\Inbound\Prefilter::class);
+        $message = app(\App\Mail\Inbound\MessageParser::class)->fromRaw(file_get_contents(base_path('tests/Fixtures/mail/new-ticket.eml')));
+        $holds = fn (array $condition) => $prefilter->conditionMatches($condition, $message);
+
+        $this->assertTrue($holds($this->when('subject', 'invoice', 'not_contains')));
+        $this->assertFalse($holds($this->when('subject', 'PRINTER', 'not_contains')));
+        $this->assertTrue($holds($this->when('sender', 'bob@customer.example', 'not_exact')));
+        $this->assertFalse($holds($this->when('sender', 'alice@customer.example', 'not_exact')));
+        $this->assertFalse($holds($this->when('sender', '*@customer.example', 'not_wildcard')));
+        // A missing header contains nothing.
+        $this->assertTrue($holds($this->when('header', 'gold', 'not_contains', 'X-Customer-Tier')));
+        $this->assertFalse($holds($this->when('header', 'gold', 'contains', 'X-Customer-Tier')));
+        // Several recipients (To and Cc): positive when one matches, negated only when none does.
+        $this->assertTrue($holds($this->when('recipient', 'boss@customer.example')));
+        $this->assertFalse($holds($this->when('recipient', 'boss@customer.example', 'not_exact')));
+        $this->assertTrue($holds($this->when('recipient', 'nobody@customer.example', 'not_exact')));
+    }
+
+    public function test_one_rule_can_classify_route_and_tag(): void
+    {
+        $this->rule([$this->when('sender', '*@bigcorp.example', 'wildcard'), $this->when('subject', 'invoice', 'not_contains')], [
+            ['type' => 'classify', 'classification' => 'non_human'],
+            $this->toQueue($this->sales),
+            ['type' => 'tag', 'tags' => ['Partner']],
+            ['type' => 'trash'], // The rule already routed: ignored.
+        ]);
+
+        $this->assertSame('created', $this->receive('sales.eml'));
+
+        $ticket = Ticket::first();
+        $this->assertSame($this->sales->id, $ticket->queue_id);
+        $this->assertSame(['Partner'], $ticket->tags()->pluck('name')->all());
+        $this->assertSame(UserClassification::NonHuman, User::where('email', 'carol@bigcorp.example')->first()->classification);
+    }
+
+    public function test_a_deleted_queue_in_a_rule_is_skipped(): void
+    {
+        $gone = Queue::create(['name' => 'Gone']);
+        $this->rule([$this->when('sender', 'carol@bigcorp.example')], [$this->toQueue($gone)], ['stop_processing' => false, 'position' => 1]);
+        $this->rule([$this->when('sender', 'carol@bigcorp.example')], [$this->toQueue($this->sales)], ['position' => 2]);
+        $gone->delete();
+
+        $this->receive('sales.eml');
+
+        $this->assertSame($this->sales->id, Ticket::first()->queue_id);
     }
 
     public function test_newsletters_are_detected_and_follow_the_setting(): void
