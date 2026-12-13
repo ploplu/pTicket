@@ -954,7 +954,7 @@ return [
         ],
         'target_queue' => 'Queue',
         'stop' => 'Stop after this rule',
-        'stop_hint' => 'Untick to let later rules run too (useful after a "classify" rule).',
+        'stop_hint' => 'Untick to let later rules run too, e.g. after a rule that only classifies the sender or adds tags.',
         'continues' => 'continues',
         'test' => 'Test a message',
         'test_intro' => 'Paste a message (at least its headers) to see where it would go. Nothing is stored and no ticket is created.',

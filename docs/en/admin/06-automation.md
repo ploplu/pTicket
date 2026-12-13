@@ -49,12 +49,25 @@ Event rules perform actions automatically when something happens.
 |---|---|
 | **Any mail arrives (new or reply)** | For every incoming mail |
 | **A ticket is created** | For new tickets (not for tickets trashed on arrival) |
+| **A ticket is changed** | When staff or the API change the status, queue, owner, type, SLA, priority, a field, the tags or the pending date |
+| **A ticket is moved to the trash** | When staff or the API move a ticket to the trash (a status of the *Deleted* kind) |
 | **An SLA is due soon** | When an SLA clock enters the last quarter of its time |
 | **An SLA is breached** | When an SLA clock becomes overdue |
 | **A new or open ticket had no activity for some hours** | After the **Hours without activity** you enter; once per quiet period |
 | **A pending reminder date is reached** | When a paused ticket's pending date arrives and it reopens |
 
 The time-based triggers are checked every minute by the scheduler. They run once per ticket and clock, so a rule never repeats itself. Rules with the same trigger run in their **Order**.
+
+**A ticket is changed** and **A ticket is moved to the trash** run once per save, however many things it changed: on the ticket page, in a bulk edit (once for each ticket), when a macro is applied, when a status is chosen while answering, and through the API. A save that changes nothing runs nothing. Moving a ticket to the trash runs only the *moved to the trash* rules, not the *changed* ones as well.
+
+These changes do **not** run them:
+
+- changes made by event rules or the pre-filter, so rules cannot set each other off;
+- the owner and fields filled in while creating a ticket by hand (that is *A ticket is created*);
+- a customer reply that reopens a ticket (that is *Any mail arrives*), a pending date that is reached, and the source ticket closed by a merge;
+- a mail that the pre-filter trashes on arrival.
+
+To react to some changes only, add the condition **Changed** (see below).
 
 ### Conditions
 
@@ -70,6 +83,7 @@ All conditions must match; leave them empty to always run.
 | Priority | 1–5 |
 | Tags | A tag name |
 | SLA clock | first_response, update or solution (SLA triggers only) |
+| Changed | status, queue, owner, type, sla, priority, field, tags or pending (*changed* and *moved to the trash* only). A save that changed several things has several values: *Changed is status* holds when the status was one of them, *Changed is one of owner, queue* when either was. |
 | Auto-submitted | yes / no (automatic mails such as out-of-office replies) |
 
 Comparisons: *is*, *is not*, *contains*, *matches* (`*` and `?`), *is one of* (comma-separated list). Case is ignored.
@@ -109,6 +123,8 @@ Actions run in order. Set an action to *Remove* to delete it.
 }
 ```
 
+For *A ticket is changed* and *A ticket is moved to the trash*, `event` is `ticket_updated` or `ticket_trashed`, a `changed` list follows it (for example `"changed": ["status", "owner"]`) and `article` is `null`.
+
 **Own content** sends exactly the text you write in **Content**, with the [placeholders](#placeholders) filled in, for example `{{ticket.number}}`, `{{ticket.subject}}`, `{{ticket.url}}`, `{{customer.email}}` or `{{article.text}}`. `{{event}}` is the trigger. Choose the **Format**:
 
 - **JSON** (`application/json`) for most services. Put each placeholder inside quotes: its value is escaped for you, so a subject with quotes or line breaks still gives valid JSON.
@@ -132,6 +148,8 @@ Failed webhooks are retried up to three times. Addresses in private networks are
 - *ACME tickets get high priority:* trigger *A ticket is created*, condition *Customer email matches `*@acme.example`*, actions *Set priority 2* and *Add tags vip*.
 - *Warn before an SLA breach:* trigger *An SLA is due soon*, action *Send a mail* to `{{owner.email}}` with an escalation template.
 - *Nobody touched it:* trigger *no activity for 24 hours*, condition *Priority is one of 1,2*, action *Send a mail* to the team lead.
+- *Tell the new owner's team chat:* trigger *A ticket is changed*, condition *Changed is owner*, action *Call a webhook* with own content such as `{"text": "{{ticket.number}} is now with {{owner.name}}"}`.
+- *Keep a record of deleted tickets:* trigger *A ticket is moved to the trash*, action *Send a mail* to an archive address with the subject `Deleted: {{ticket.number}} {{ticket.subject}}`.
 
 ## Placeholders
 

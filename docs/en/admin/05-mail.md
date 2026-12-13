@@ -60,27 +60,38 @@ Reorder rules by dragging the ⠿ handle (or arrow keys on the handle).
 
 ![Editing a pre-filter rule](../images/admin-prefilter-edit.png)
 
-**When:**
+A rule can apply to one **Mail account** or to all.
+
+**When:** a rule has one or more conditions, one per row. Each row is a field, a match type and a value:
 
 | Field | Matches against |
 |---|---|
 | **Recipient** | To, Cc, Delivered-To, X-Original-To, Envelope-To |
 | **Sender** | The From address |
 | **Subject** | The subject |
-| **Header** | Any header, named in **Header name** |
+| **Header** | Any header, named in the box that appears below the field |
 
-**Match:** *is* (exact), *matches* (wildcards: `*` for anything, `?` for one character, e.g. `*@partner.com`) or *contains*. Case is ignored. A rule can apply to one **Mail account** or to all.
-
-**Then:**
-
-| Action | Effect |
+| Match | True when |
 |---|---|
-| **Move to queue** | Routes the mail to the chosen queue |
-| **Trash** | Creates the ticket directly as *Deleted* (no history, no alerts) |
-| **Classify sender** | Sets the sender's classification: human, non-human, newsletter or spam |
-| **Only add tags** | Adds tags; routing happens as usual |
+| *is* / *is not* | The value is (is not) exactly the text |
+| *matches* / *does not match* | The value fits (does not fit) the pattern: `*` for anything, `?` for one character, e.g. `*@partner.com` |
+| *contains* / *does not contain* | The value contains (does not contain) the text |
 
-**Also add tags** adds tags whatever the action. **Stop after this rule** ends the rule run when the rule matches; untick it on *classify* and *tag* rules so the routing rules below still run. The first routing rule that matches wins.
+Case is ignored. A mail can have several recipients: *is*, *matches* and *contains* hold when **one** of them does, the *not* forms only when **none** does. A header the mail does not have contains nothing, so *does not contain* holds for it.
+
+**Conditions** above the rows decides how they combine: **All conditions must match**, or **Any one condition is enough**. Empty rows are ignored; save the rule to get more empty rows.
+
+**Then:** a rule can do any of three things at once; choose at least one.
+
+| Setting | Effect |
+|---|---|
+| **Route the mail** | **As usual** (alias, account default, spam and newsletter routing), **Move to queue** (choose the **Queue**), or **Trash**: the ticket is created directly as *Deleted* (no history, no alerts) |
+| **Classify the sender** | Sets the sender's classification: human, non-human, newsletter or spam. **Leave as it is** keeps it. |
+| **Add tags** | Adds these tags to the ticket |
+
+**Stop after this rule** ends the rule run when the rule matches. Untick it on rules that only classify or tag, so the routing rules below still run. When several matching rules route, the first one wins; when several classify, the first classification wins. Tags of all matching rules are added.
+
+*Example:* conditions *Sender matches `*@partner.com`* and *Subject does not contain `invoice`* (all must match); then **Move to queue** *Partners*, **Classify the sender** *human* and **Add tags** *partner*.
 
 ### Testing rules
 
@@ -93,7 +104,7 @@ Reorder rules by dragging the ⠿ handle (or arrow keys on the handle).
 1. **Ignored:** mails without a valid sender, or from one of the helpdesk's own addresses (loop protection).
 2. **Duplicates:** a Message-ID already stored is skipped.
 3. **Pre-filter:** the account's rules and the global rules, in order.
-4. **Sender:** unknown senders become customers. A known sender's classification only changes when a *classify* rule matched.
+4. **Sender:** unknown senders become customers. A known sender's classification only changes when a matching rule classifies the sender.
 5. **Threading:** a `[#number]` tag in the subject, or a reply to a stored message, adds the mail to that ticket. A closed or paused ticket is reopened. A deleted ticket is never reused: the mail creates a new ticket.
 6. **New ticket:** status *New* in the decided queue, or *Deleted* when trashed.
 7. **Events:** [event rules](06-automation.md#event-rules) for *Any mail arrives* and *A ticket is created* run, new-ticket alerts are sent and, if configured, the customer gets the automatic answer.

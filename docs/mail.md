@@ -51,21 +51,26 @@ If the delegate loses access or leaves, reconnect with another user who has the 
 
 ## Pre-filter rules
 
-| Field | Matches against |
+A rule (`prefilter_rules`) has a list of `conditions` and a list of `actions` (JSON). With `match_all` true every condition must match, otherwise any one; a rule without conditions never matches.
+
+A condition is `{field, header?, type, pattern}`:
+
+| `field` | Matches against |
 |---|---|
 | `recipient` | To, Cc, Delivered-To, X-Original-To, Envelope-To |
 | `sender` | From address |
 | `subject` | Subject |
-| `header` | Any header, named in `header_name` |
+| `header` | Any header, named in `header` |
 
-Match types are `exact`, `wildcard` (`*`, `?`) and `contains`, all case-insensitive.
+`type` is `exact`, `wildcard` (`*`, `?`) or `contains`, or the negations `not_exact`, `not_wildcard`, `not_contains`; all case-insensitive. With several values (recipients, repeated headers) a positive type holds when one value matches, a negation when none does; a missing header has no values.
 
 Actions:
-- `queue`: route to `target_queue_id`.
-- `trash`: create the ticket directly as *Deleted*.
-- `classify`: set the classification to human, non_human, newsletter or spam.
+- `{type: queue, queue_id}`: route to that queue (skipped when the queue no longer exists).
+- `{type: trash}`: create the ticket directly as *Deleted*.
+- `{type: classify, classification}`: human, non_human, newsletter or spam.
+- `{type: tag, tags: [names]}`: add tags to the ticket.
 
-`stop_processing` ends the rule run after a rule matches; turn it off on *classify* rules so routing rules still run. The first routing rule that matches wins.
+The admin form allows at most one routing action (queue or trash) and one classification per rule. `stop_processing` ends the rule run after a rule matches; turn it off on rules that only classify or tag, so routing rules still run. The first routing action of the matching rules wins, so does the first classification; tags of all matching rules are added.
 
 **Destination when no routing rule matched:**
 - Spam goes to the `prefilter_spam_target` setting (default `trash`).
@@ -82,11 +87,15 @@ Each target setting accepts `trash`, `default` or a queue id.
 
 ## Event rules
 
-Triggers: `mail_received`, `ticket_created`. All conditions must match.
+Triggers: `mail_received`, `ticket_created`, `ticket_updated`, `ticket_trashed`, and the time-based `sla_warning`, `sla_breached`, `ticket_idle`, `pending_reached`. All conditions must match.
+
+`ticket_updated` and `ticket_trashed` come from `TicketService::update()` (staff, bulk edits, macros, the status chosen with an answer, the API): one event per save that changed something, `ticket_trashed` instead of `ticket_updated` when the save moved the ticket to a *Deleted* status. Rule actions and the pre-filter change tickets directly, without `update()`, so they never raise these events (no loops). The changed properties are in the condition field `changed` and in the standard webhook body (`"changed": [...]`).
 
 | Condition field | Value |
 |---|---|
-| `queue_id`, `subject`, `from`, `to`, `classification`, `source`, `status` (slug), `auto_submitted` (yes/no) | compared with `equals`, `not_equals`, `contains`, `matches` (wildcard) or `in` (comma list) |
+| `queue_id`, `subject`, `from`, `to`, `classification`, `source`, `status` (slug), `type` (slug), `priority`, `tags`, `auto_submitted` (yes/no) | compared with `equals`, `not_equals`, `contains`, `matches` (wildcard) or `in` (comma list) |
+| `sla_metric` | `first_response`, `update`, `solution` (SLA triggers) |
+| `changed` | `status`, `queue`, `owner`, `type`, `sla`, `priority`, `field`, `tags`, `pending` (`ticket_updated`, `ticket_trashed`) |
 
 | Action | Config |
 |---|---|
