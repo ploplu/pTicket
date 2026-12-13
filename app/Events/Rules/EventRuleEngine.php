@@ -24,6 +24,7 @@ use Throwable;
  *
  * Condition: {field, operator, value}
  *   field:    queue_id | subject | from | to | classification | source | status | type | tags | auto_submitted
+ *             (+ sla_metric for the SLA triggers, changed for ticket_updated / ticket_trashed)
  *   operator: equals | not_equals | contains | matches (wildcard * ?) | in (comma list)
  * All conditions of a rule must match. Comparison ignores case.
  */
@@ -186,7 +187,7 @@ class EventRuleEngine
                     return;
                 }
 
-                CallWebhook::dispatch((string) $config['url'], $config['secret'] ?? null, $trigger, $this->payload($trigger, $ticket, $article));
+                CallWebhook::dispatch((string) $config['url'], $config['secret'] ?? null, $trigger, $this->payload($trigger, $ticket, $article, $context['changed'] ?? null));
 
                 return;
 
@@ -236,14 +237,16 @@ class EventRuleEngine
     }
 
     /**
+     * @param  list<string>|null  $changed  what changed, for ticket_updated / ticket_trashed
      * @return array<string, mixed>
      */
-    public function payload(string $trigger, Ticket $ticket, ?TicketArticle $article): array
+    public function payload(string $trigger, Ticket $ticket, ?TicketArticle $article, ?array $changed = null): array
     {
         $ticket->loadMissing(['queue', 'status', 'customer']);
 
         return [
             'event' => $trigger,
+            ...($changed !== null ? ['changed' => $changed] : []),
             'occurred_at' => now()->toIso8601String(),
             'ticket' => [
                 'id' => $ticket->id,

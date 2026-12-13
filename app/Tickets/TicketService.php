@@ -5,6 +5,7 @@ namespace App\Tickets;
 use App\Enums\TicketState;
 use App\Enums\UserType;
 use App\Events\TicketCreated;
+use App\Events\TicketUpdated;
 use App\Jobs\SendArticleMail;
 use App\Mail\Inbound\InboundProcessor;
 use App\Mail\Outbound\OutboundMailer;
@@ -52,6 +53,24 @@ class TicketService
      * @throws ValidationException when a change is not allowed
      */
     public function update(Ticket $ticket, array $changes, User $by): void
+    {
+        $ticket->changedProperties = [];
+        $this->apply($ticket, $changes, $by);
+        $changed = array_values(array_unique($ticket->changedProperties));
+        $ticket->changedProperties = [];
+
+        // Event rules for "ticket changed" / "moved to the trash".
+        if ($changed) {
+            TicketUpdated::dispatch($ticket, $changed, $by);
+        }
+    }
+
+    /**
+     * The changes of update(), without raising the event (used while creating a ticket).
+     *
+     * @param  array<string, mixed>  $changes
+     */
+    private function apply(Ticket $ticket, array $changes, User $by): void
     {
         $ticket->loadMissing(['status', 'queue', 'owner']);
 
@@ -441,7 +460,7 @@ class TicketService
             ]);
 
             if ($changes) {
-                $this->update($ticket, $changes, $by);
+                $this->apply($ticket, $changes, $by); // part of "created", not a change
             }
 
             return [$ticket, $article];

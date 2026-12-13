@@ -37,6 +37,7 @@
                 </div>
             </div>
             <p class="muted small" data-show-when="trigger=sla_warning|sla_breached|ticket_idle|pending_reached">{{ __('admin.events.time_hint') }}</p>
+            <p class="muted small" data-show-when="trigger=ticket_updated|ticket_trashed">{{ __('admin.events.change_hint') }}</p>
             <x-form.checkbox name="active" :label="__('admin.active')" :checked="$rule->exists ? $rule->active : true" />
         </section>
 

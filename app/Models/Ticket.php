@@ -11,6 +11,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Ticket extends Model
 {
+    /**
+     * What recordHistory() saw change on this instance (status, queue, owner, …);
+     * not stored. TicketService::update() empties it first and reads it afterwards.
+     *
+     * @var list<string>
+     */
+    public array $changedProperties = [];
+
     protected $fillable = [
         'number',
         'number_period',
@@ -331,6 +339,11 @@ class Ticket extends Model
 
     public function recordHistory(string $action, ?string $field = null, mixed $old = null, mixed $new = null, ?User $by = null): void
     {
+        // Noted even without an audit trail, for the "ticket changed" event (TicketService::update).
+        if (str_ends_with($action, '_changed')) {
+            $this->changedProperties[] = substr($action, 0, -strlen('_changed'));
+        }
+
         if (! $this->audit_enabled) {
             return;
         }

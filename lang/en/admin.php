@@ -974,12 +974,14 @@ return [
     ],
 
     'events' => [
-        'intro' => 'Automatic actions when mail arrives or a ticket is created: send a mail, call a webhook, or change the ticket.',
+        'intro' => 'Automatic actions when mail arrives or a ticket is created, changed or moved to the trash: send a mail, call a webhook, or change the ticket.',
         'new' => 'New event rule',
         'trigger' => 'When',
         'triggers' => [
             'mail_received' => 'Any mail arrives (new or reply)',
             'ticket_created' => 'A ticket is created',
+            'ticket_updated' => 'A ticket is changed (status, queue, owner, priority, tags, …)',
+            'ticket_trashed' => 'A ticket is moved to the trash',
             'sla_warning' => 'An SLA is due soon (last quarter of its time)',
             'sla_breached' => 'An SLA is breached (overdue)',
             'ticket_idle' => 'A new or open ticket had no activity for some hours',
@@ -988,6 +990,7 @@ return [
         'idle_hours' => 'Hours without activity',
         'idle_hours_hint' => 'Runs once per quiet period: any change, answer or mail starts a new one.',
         'time_hint' => 'Checked every minute. Runs once per ticket and SLA clock (the next-update clock starts again at every answer), so a rule never repeats itself. Useful actions: send a mail to {{owner.email}} or a team address, raise the priority, move to another queue.',
+        'change_hint' => 'Runs once per save by staff or the API: on the ticket page, in a bulk edit, by a macro, or with the status chosen when answering. Changes made by event rules or the pre-filter do not count, so rules cannot set each other off. Moving a ticket to the trash runs only the "moved to the trash" rules. To react to some changes only, add the condition "Changed": status, queue, owner, type, sla, priority, field, tags or pending.',
         'position_hint' => 'Rules with the same trigger run in this order.',
         'conditions' => 'Conditions',
         'conditions_hint' => 'All conditions must match. Leave empty to always run.',
@@ -995,10 +998,10 @@ return [
         'field' => 'Field',
         'operator' => 'Operator',
         'value' => 'Value',
-        'values_hint' => 'Case is ignored. "is one of" takes a comma-separated list; "matches" understands * and ?. Queue = queue number; Priority = 1–5; Auto-submitted = yes/no; SLA clock = first_response, update or solution (only for the SLA triggers).',
+        'values_hint' => 'Case is ignored. "is one of" takes a comma-separated list; "matches" understands * and ?. Queue = queue number; Priority = 1–5; Auto-submitted = yes/no; SLA clock = first_response, update or solution (only for the SLA triggers); Changed = status, queue, owner, type, sla, priority, field, tags or pending (only for "changed" and "moved to the trash").',
         'fields' => [
             'queue_id' => 'Queue number', 'subject' => 'Subject', 'from' => 'Customer email', 'to' => 'Recipient',
-            'classification' => 'Customer classification', 'source' => 'Source', 'status' => 'Status (API name)', 'type' => 'Type (API name)', 'priority' => 'Priority', 'tags' => 'Tags', 'sla_metric' => 'SLA clock', 'auto_submitted' => 'Auto-submitted',
+            'classification' => 'Customer classification', 'source' => 'Source', 'status' => 'Status (API name)', 'type' => 'Type (API name)', 'priority' => 'Priority', 'tags' => 'Tags', 'sla_metric' => 'SLA clock', 'changed' => 'Changed', 'auto_submitted' => 'Auto-submitted',
         ],
         'operators' => ['equals' => 'is', 'not_equals' => 'is not', 'contains' => 'contains', 'matches' => 'matches', 'in' => 'is one of'],
         'actions' => 'Actions',

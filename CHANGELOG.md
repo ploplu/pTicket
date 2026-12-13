@@ -2,6 +2,10 @@
 
 Every release gets a section, newest first. The version number in `VERSION` must match the newest one.
 
+## 1.4.3 (2026-12-13)
+
+- **Event rules for changed and trashed tickets.** Two new triggers: **A ticket is changed** (status, queue, owner, type, SLA, priority, a field, the tags or the pending date) and **A ticket is moved to the trash**. They run once per save by staff or the API: on the ticket page, in a bulk edit, by a macro, or with the status chosen when answering. The new condition **Changed** (e.g. *Changed is status*, *Changed is one of owner, queue*) narrows a rule to some changes. Changes made by event rules or the pre-filter do not run them, so rules cannot set each other off. The standard webhook content now has `changed` for these triggers.
+
 ## 1.4.2 (2026-12-10)
 
 - **Pre-filter rules with several conditions and several actions.** Under *When*, a rule has as many conditions as needed and says whether **all** of them must match or **any one** is enough. New match types **is not**, **does not match** and **does not contain** (with several recipients they hold when none of them matches; "does not contain" also holds when a header is missing). Under *Then*, one rule can do three things at once: **route the mail** (as usual, to one queue, or to the trash), **classify the sender** and **add tags**. Existing rules are converted on update and work as before.

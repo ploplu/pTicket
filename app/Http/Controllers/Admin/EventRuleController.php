@@ -24,7 +24,7 @@ use Illuminate\View\View;
  */
 class EventRuleController extends AdminController
 {
-    public const FIELDS = ['queue_id', 'subject', 'from', 'to', 'classification', 'source', 'status', 'type', 'priority', 'tags', 'sla_metric', 'auto_submitted'];
+    public const FIELDS = ['queue_id', 'subject', 'from', 'to', 'classification', 'source', 'status', 'type', 'priority', 'tags', 'sla_metric', 'changed', 'auto_submitted'];
 
     public const OPERATORS = ['equals', 'not_equals', 'contains', 'matches', 'in'];
 

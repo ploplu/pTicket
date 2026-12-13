@@ -13,7 +13,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class EventRule extends Model
 {
-    public const TRIGGERS = ['mail_received', 'ticket_created', 'sla_warning', 'sla_breached', 'ticket_idle', 'pending_reached'];
+    public const TRIGGERS = ['mail_received', 'ticket_created', 'ticket_updated', 'ticket_trashed', 'sla_warning', 'sla_breached', 'ticket_idle', 'pending_reached'];
+
+    /** What can have changed, for the "changed" condition of ticket_updated / ticket_trashed. */
+    public const CHANGES = ['status', 'queue', 'owner', 'type', 'sla', 'priority', 'field', 'tags', 'pending'];
 
     /** Triggers checked every minute by the scheduler (ticket:time-events) instead of reacting to mail. */
     public const TIME_TRIGGERS = ['sla_warning', 'sla_breached', 'ticket_idle', 'pending_reached'];
