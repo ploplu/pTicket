@@ -92,7 +92,14 @@ class ReleaseBuilder
                 throw new RuntimeException("No file list of version {$from} in ".dirname($old).'. Only versions built with ticket:release can be updated from.');
             }
             $previous = json_decode((string) file_get_contents($old), true, 512, JSON_THROW_ON_ERROR)['files'];
-            $included = array_keys(array_diff_assoc($files, $previous));
+            // Changed files, plus Composer's autoloader files every time: they belong together
+            // (vendor/autoload.php and autoload_real.php name the loader class, autoload_static.php
+            // holds the class autoload_real.php loads), and an installation
+            // built elsewhere can have other ones than the previous release. Half of a set stops
+            // every request, the updater's own included. Kept in file order, so they are swapped
+            // one right after the other.
+            $included = array_keys(array_filter($files, fn (string $hash, string $path) => ($previous[$path] ?? null) !== $hash
+                || $path === 'vendor/autoload.php' || str_starts_with($path, 'vendor/composer/'), ARRAY_FILTER_USE_BOTH));
             $deleted = array_values(array_diff(array_keys($previous), array_keys($files)));
         }
 

@@ -2,6 +2,10 @@
 
 Every release gets a section, newest first. The version number in `VERSION` must match the newest one.
 
+## 1.4.4 (2026-12-13)
+
+- **Fix: an update from 1.4.2 to 1.4.3 could break installations set up from a package built before 1.4.0** (every page answered with error 500, the rollback included). Such installations have Composer autoloader files from another build than the GitHub releases, and the 1.4.3 update package replaced only one of the two files that belong together. Update packages now always carry all of Composer's autoloader files, and every build uses the same autoloader name (`autoloader-suffix` in `composer.json`), whichever machine it is built on.
+
 ## 1.4.3 (2026-12-13)
 
 - **Event rules for changed and trashed tickets.** Two new triggers: **A ticket is changed** (status, queue, owner, type, SLA, priority, a field, the tags or the pending date) and **A ticket is moved to the trash**. They run once per save by staff or the API: on the ticket page, in a bulk edit, by a macro, or with the status chosen when answering. The new condition **Changed** (e.g. *Changed is status*, *Changed is one of owner, queue*) narrows a rule to some changes. Changes made by event rules or the pre-filter do not run them, so rules cannot set each other off. The standard webhook content now has `changed` for these triggers.

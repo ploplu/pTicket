@@ -69,6 +69,26 @@ class UpdateTest extends AdminTestCase
         $this->builder()->build();
     }
 
+    public function test_update_packages_always_carry_the_whole_composer_autoloader(): void
+    {
+        // An installation built on another machine has other autoloader files than the
+        // previous release: shipping only the changed half of them broke every request.
+        $this->files($this->dev, [
+            'vendor/autoload.php' => '<?php // loader',
+            'vendor/composer/autoload_real.php' => '<?php // real, id A',
+            'vendor/composer/autoload_static.php' => '<?php // static, id A',
+            'vendor/acme/lib/Lib.php' => '<?php // a library',
+        ]);
+        $this->builder()->build();
+
+        $this->files($this->dev, ['VERSION' => "1.1.0\n", 'vendor/composer/autoload_static.php' => '<?php // static, id A, one class more']);
+        $path = $this->builder()->build('1.0.0')['path'];
+        $manifest = json_decode((string) file_get_contents("zip://{$path}#release.json"), true);
+
+        $this->assertSame(['VERSION', 'vendor/autoload.php', 'vendor/composer/autoload_real.php', 'vendor/composer/autoload_static.php'], $manifest['included']);
+        $this->assertNotFalse(file_get_contents("zip://{$path}#files/vendor/composer/autoload_real.php"));
+    }
+
     public function test_an_update_replaces_adds_and_deletes_files_after_a_backup(): void
     {
         $this->installFirstVersion();
