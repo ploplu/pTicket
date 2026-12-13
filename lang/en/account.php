@@ -10,6 +10,7 @@ return [
     'sign_out' => 'Sign out',
     'more' => 'More',
     'disabled' => 'This account has been disabled.',
+    'local_login_disabled' => 'Sign-in with a password is switched off for this account. Sign in with Microsoft 365 or your company account instead.',
     'directory_denied' => 'Your directory account is not a member of a group that may use the helpdesk. Ask your administrator.',
     'email_or_username' => 'Email or username',
     'directory_password' => 'Your password is managed in the company directory (Active Directory / LDAP). Change it there.',

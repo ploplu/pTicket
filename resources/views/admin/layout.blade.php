@@ -14,7 +14,7 @@
         @foreach (\App\Support\AdminMenu::groupsFor(auth()->user()) as $group => $sections)
             <div class="nav-heading">{{ __('admin.menu.groups.'.$group) }}</div>
             @foreach ($sections as $key => $route)
-                <a @class(['nav-item', 'active' => \App\Support\AdminMenu::isActive($route)]) href="{{ route($route) }}">
+                <a @class(['nav-item', 'active' => \App\Support\AdminMenu::isActive($route, $key)]) href="{{ route($route) }}">
                     <span class="nav-icon" aria-hidden="true">{{ \App\Support\AdminMenu::icon($key) }}</span>
                     <span class="nav-label">{{ __('admin.nav.'.$key) }}</span>
                 </a>

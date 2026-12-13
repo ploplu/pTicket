@@ -1,9 +1,9 @@
 @extends('admin.layout')
 
-@section('title', __('admin.nav.microsoft'))
+@section('title', __('admin.nav.sign_in').': '.__('admin.sign_in.tabs.microsoft'))
 
 @section('admin')
-    <h1>{{ __('admin.nav.microsoft') }}</h1>
+    @include('admin.sign-in._tabs')
     <p class="muted">{{ __('admin.microsoft.intro') }}</p>
 
     <form method="POST" class="admin-form" action="{{ route('admin.microsoft.update') }}">

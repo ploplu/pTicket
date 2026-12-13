@@ -104,6 +104,17 @@ class DirectoryLoginTest extends TestCase
         $this->assertSame([$this->support->id], $boss->groups()->pluck('groups.id')->all());
     }
 
+    public function test_directory_accounts_sign_in_when_local_passwords_are_switched_off(): void
+    {
+        app(\App\Support\LocalLogin::class)->save(['staff' => false, 'customers' => false]);
+        $local = User::factory()->operator()->create(['mfa_enabled' => false]);
+
+        $this->get(route('login'))->assertSee('name="password"', false);
+        $this->signIn('jdoe', 'Secret-1')->assertRedirect(route('mfa.setup'));
+        auth()->logout();
+        $this->signIn($local->email, 'password')->assertSessionHasErrors(['email' => __('account.local_login_disabled')]);
+    }
+
     public function test_wrong_passwords_and_people_outside_the_groups_are_refused(): void
     {
         $this->signIn('jdoe', 'wrong')->assertSessionHasErrors(['email' => __('auth.failed')]);

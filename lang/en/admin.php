@@ -7,8 +7,8 @@ return [
         'queues' => 'Queues',
         'groups' => 'Groups',
         'roles' => 'Roles',
-        'directory' => 'Active Directory / LDAP',
         'microsoft' => 'Microsoft 365 sign-in',
+        'sign_in' => 'Sign-in',
         'staff' => 'Admins & agents',
         'customers' => 'Customers',
         'organizations' => 'Organizations',
@@ -56,8 +56,7 @@ return [
             'staff' => 'Admin and agent accounts, their groups and sign-in security.',
             'groups' => 'Teams of agents and the queues they can work on.',
             'roles' => 'What admins, agents and customers may do: permissions such as ticket:write.',
-            'directory' => 'Staff sign-in with company accounts: which directory groups may sign in, and with which role.',
-            'microsoft' => 'Staff sign-in with their Microsoft 365 account (Entra ID).',
+            'sign_in' => 'How staff and customers sign in: helpdesk passwords, Microsoft 365 (Entra ID) and company accounts from Active Directory / LDAP.',
             'customers' => 'People who contacted you, and how their mail is classified.',
             'organizations' => 'Customer companies: their mail domains, and whether colleagues see each other\'s tickets.',
             'queues' => 'Where tickets live: sub-queues, signatures, sending account and alerts.',
@@ -666,6 +665,23 @@ return [
         'unlink' => 'Unlink',
         'unlink_confirm' => 'Unlink this Microsoft account? The next sign-in with Microsoft with the account\'s email address links it again.',
         'unlinked' => 'The Microsoft account was unlinked.',
+    ],
+
+    'sign_in' => [
+        'tabs' => [
+            'password' => 'Password',
+            'microsoft' => 'Microsoft 365',
+            'directory' => 'Active Directory / LDAP',
+        ],
+        'intro' => 'Sign-in with a password stored in the helpdesk, on the login page and in the Thunderbird add-on. Switched off, those passwords stop working and no password reset links are sent; people who are already signed in stay signed in. Directory accounts are not affected: the directory checks their password. Only accounts with the Admin role can change this page.',
+        'staff' => 'Admins and agents may sign in with a helpdesk password',
+        'staff_hint' => 'Untick to let staff sign in only with Microsoft 365 or through the directory. This applies to admins too: make sure your own account can sign in another way first.',
+        'customers' => 'Customers may sign in with a helpdesk password',
+        'customers_hint' => 'Untick to let customers reach their tickets only through the links in the helpdesk\'s mails; the portal no longer offers to create a login.',
+        'needs_other_method' => 'Switch on sign-in with Microsoft 365 or through the directory first, or nobody on the staff could sign in.',
+        'fail_open' => 'Switched off, but neither Microsoft 365 nor directory sign-in is on: staff can still sign in with their password until one of them is.',
+        'on' => 'on',
+        'off' => 'off',
     ],
 
     'directory' => [

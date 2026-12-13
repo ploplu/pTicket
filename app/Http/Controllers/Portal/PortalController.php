@@ -163,7 +163,7 @@ class PortalController extends Controller
         }
 
         $customer = $ticket->customer;
-        abort_unless($customer && ! $customer->isStaff(), 403);
+        abort_unless($customer && ! $customer->isStaff() && app(\App\Support\LocalLogin::class)->customersAllowed(), 403);
 
         $key = 'portal-login:'.$customer->id;
 

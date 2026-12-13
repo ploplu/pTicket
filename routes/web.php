@@ -31,6 +31,7 @@ use App\Http\Controllers\Admin\QueueController;
 use App\Http\Controllers\Admin\PortalSettingsController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SignatureController;
+use App\Http\Controllers\Admin\SignInController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\StatusController;
 use App\Http\Controllers\Admin\TagController;
@@ -198,6 +199,8 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
             Route::post('/directory/test', [DirectoryController::class, 'test'])->middleware('throttle:10,1')->name('directory.test');
             Route::get('/microsoft-login', [MicrosoftSignInController::class, 'edit'])->name('microsoft.edit');
             Route::put('/microsoft-login', [MicrosoftSignInController::class, 'update'])->name('microsoft.update');
+            Route::get('/sign-in', [SignInController::class, 'edit'])->name('sign-in.edit');
+            Route::put('/sign-in', [SignInController::class, 'update'])->name('sign-in.update');
             Route::get('/settings', [SettingsController::class, 'edit'])->name('settings');
             Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
             Route::get('/portal', [PortalSettingsController::class, 'edit'])->name('portal.edit');

@@ -19,6 +19,7 @@ class PasswordSignIn
     public function __construct(
         private readonly DirectoryLogin $directory,
         private readonly Settings $settings,
+        private readonly LocalLogin $localLogin,
     ) {}
 
     public function check(string $login, string $password, string $ip): User
@@ -58,6 +59,12 @@ class PasswordSignIn
         }
 
         RateLimiter::clear($throttleKey);
+
+        if (! $this->localLogin->allows($user)) {
+            app(Audit::class)->record('auth.local_disabled', $user, ['email' => Str::limit($login, 255, '')]);
+
+            throw ValidationException::withMessages(['email' => __('account.local_login_disabled')]);
+        }
 
         if (! $user->is_active) {
             throw ValidationException::withMessages(['email' => __('account.disabled')]);

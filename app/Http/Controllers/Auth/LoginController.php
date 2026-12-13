@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Auth\Directory\DirectoryLogin;
 use App\Auth\Microsoft\MicrosoftLogin;
 use App\Http\Controllers\Controller;
+use App\Support\LocalLogin;
 use App\Support\LoginFlow;
 use App\Support\Mfa\TrustedDevices;
 use App\Support\PasswordSignIn;
@@ -15,9 +16,14 @@ use Illuminate\View\View;
 
 class LoginController extends Controller
 {
-    public function show(DirectoryLogin $directory, MicrosoftLogin $microsoft): View
+    public function show(DirectoryLogin $directory, MicrosoftLogin $microsoft, LocalLogin $local): View
     {
-        return view('auth.login', ['directory' => $directory->enabled(), 'microsoft' => $microsoft->enabled()]);
+        return view('auth.login', [
+            'directory' => $directory->enabled(),
+            'microsoft' => $microsoft->enabled(),
+            // Without it only the Microsoft button is left.
+            'password' => $local->formNeeded(),
+        ]);
     }
 
     public function store(Request $request, LoginFlow $flow, TrustedDevices $trustedDevices, PasswordSignIn $signIn, DirectoryLogin $directory): RedirectResponse

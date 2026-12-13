@@ -1,9 +1,9 @@
 @extends('admin.layout')
 
-@section('title', __('admin.nav.directory'))
+@section('title', __('admin.nav.sign_in').': '.__('admin.sign_in.tabs.directory'))
 
 @section('admin')
-    <h1>{{ __('admin.nav.directory') }}</h1>
+    @include('admin.sign-in._tabs')
     <p class="muted">{{ __('admin.directory.intro') }}</p>
 
     @unless ($extension)

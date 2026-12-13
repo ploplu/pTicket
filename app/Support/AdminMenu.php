@@ -18,8 +18,7 @@ class AdminMenu
             'roles' => 'admin.roles.index',
             'customers' => 'admin.customers.index',
             'organizations' => 'admin.organizations.index',
-            'directory' => 'admin.directory.edit',
-            'microsoft' => 'admin.microsoft.edit',
+            'sign_in' => 'admin.sign-in.edit',
         ],
         'workflow' => [
             'queues' => 'admin.queues.index',
@@ -72,8 +71,7 @@ class AdminMenu
         'staff' => '👔',
         'groups' => '👥',
         'roles' => '🛡',
-        'directory' => '🗂',
-        'microsoft' => '🔐',
+        'sign_in' => '🔐',
         'customers' => '🙋',
         'organizations' => '🏢',
         'queues' => '📁',
@@ -112,8 +110,7 @@ class AdminMenu
         'staff' => 'staff:write',
         'groups' => 'group:write',
         'roles' => 'role:write',
-        'directory' => 'admin-account', // only the Admin role: it decides who becomes staff (or admin)
-        'microsoft' => 'admin-account',
+        'sign_in' => 'admin-account', // only the Admin role: the directory decides who becomes staff (or admin)
         'customers' => 'customer:write',
         'organizations' => 'organization:write',
         'queues' => 'queue:write',
@@ -146,10 +143,13 @@ class AdminMenu
     ];
 
     /**
-     * Routes outside the "admin." names that belong to a section.
+     * Further route prefixes that belong to a section: its sub-pages (shown as
+     * tabs on the section's pages) and routes outside the "admin." names.
      */
     private const EXTRA_ROUTES = [
         'mail.oauth' => 'mail_accounts',
+        'admin.microsoft' => 'sign_in',
+        'admin.directory' => 'sign_in',
     ];
 
     public static function icon(string $key): string
@@ -204,10 +204,17 @@ class AdminMenu
     }
 
     /**
-     * Whether the current request is on the given section (its index or any page below it).
+     * Whether the current request is on the given section (its index, any page below it or one of its sub-pages).
      */
-    public static function isActive(string $route): bool
+    public static function isActive(string $route, ?string $key = null): bool
     {
-        return request()->routeIs($route, preg_replace('/\.index$/', '', $route).'.*');
+        $patterns = [$route, preg_replace('/\.(index|edit)$/', '', $route).'.*'];
+        foreach (self::EXTRA_ROUTES as $prefix => $section) {
+            if ($section === $key) {
+                array_push($patterns, $prefix, $prefix.'.*');
+            }
+        }
+
+        return request()->routeIs(...$patterns);
     }
 }

@@ -58,7 +58,10 @@
         <div class="actions"><button class="btn" type="submit">{{ __('portal.send') }}</button></div>
     </form>
 
-    @if (! $signedIn && ! $customer->password)
+    @inject('localLogin', 'App\Support\LocalLogin')
+    @if (! $signedIn && ! $localLogin->customersAllowed())
+        {{-- Sign-in with a password is switched off for customers: the magic link is the way in. --}}
+    @elseif (! $signedIn && ! $customer->password)
         <section class="card">
             <h2>{{ __('portal.create_login_title') }}</h2>
             <p class="muted">{{ __('portal.create_login_text') }}</p>

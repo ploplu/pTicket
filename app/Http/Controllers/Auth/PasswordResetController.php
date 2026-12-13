@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\LocalLogin;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,12 +20,14 @@ class PasswordResetController extends Controller
         return view('auth.forgot-password');
     }
 
-    public function email(Request $request): RedirectResponse
+    public function email(Request $request, LocalLogin $local): RedirectResponse
     {
         $request->validate(['email' => ['required', 'email', 'max:255']]);
 
-        // Directory accounts have no local password to reset (the directory manages it).
-        if (! User::where('email', $request->input('email'))->where('auth_source', 'directory')->exists()) {
+        // Directory accounts have no local password to reset (the directory manages it),
+        // and nobody gets one where sign-in with a local password is switched off.
+        $user = User::where('email', $request->input('email'))->first();
+        if ($user && ! $user->usesDirectory() && $local->allows($user)) {
             Password::sendResetLink($request->only('email'));
         }
 
@@ -37,7 +40,7 @@ class PasswordResetController extends Controller
         return view('auth.reset-password', ['token' => $token, 'email' => $request->query('email')]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request, LocalLogin $local): RedirectResponse
     {
         $request->validate([
             'token' => ['required', 'string'],
@@ -47,8 +50,9 @@ class PasswordResetController extends Controller
 
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
-            function (User $user, string $password) {
+            function (User $user, string $password) use ($local) {
                 abort_if($user->usesDirectory(), 403, __('account.directory_password'));
+                abort_unless($local->allows($user), 403, __('account.local_login_disabled'));
 
                 $user->forceFill([
                     'password' => $password,

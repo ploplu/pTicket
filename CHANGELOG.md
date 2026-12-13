@@ -2,6 +2,12 @@
 
 Every release gets a section, newest first. The version number in `VERSION` must match the newest one.
 
+## 1.4.5 (2026-12-13)
+
+- **Switch off sign-in with a helpdesk password.** New tab **Password** under Administration → People & access → **Sign-in**, with one switch for admins and agents and one for customers. Switched off, passwords stored in the helpdesk stop working on the login page and in the Thunderbird add-on, and no password reset links are sent; for customers the portal no longer offers to create a login. It applies to admins too. Directory accounts are not affected. Staff passwords can only be switched off while sign-in with Microsoft 365 or through the directory is on, and keep working if both are switched off later, so nobody gets locked out. When no password can be used at all, the login page shows only the Microsoft button.
+- Administration: all sign-in methods are under one menu entry, **Sign-in**, with the tabs **Password**, **Microsoft 365** and **Active Directory / LDAP** (until now *Microsoft 365 sign-in* and *Active Directory / LDAP* were separate entries). The addresses of the pages are unchanged.
+- Pre-filter: the hint under *Stop after this rule* names the rules it is meant for (rules that only classify the sender or add tags).
+
 ## 1.4.4 (2026-12-13)
 
 - **Fix: an update from 1.4.2 to 1.4.3 could break installations set up from a package built before 1.4.0** (every page answered with error 500, the rollback included). Such installations have Composer autoloader files from another build than the GitHub releases, and the 1.4.3 update package replaced only one of the two files that belong together. Update packages now always carry all of Composer's autoloader files, and every build uses the same autoloader name (`autoloader-suffix` in `composer.json`), whichever machine it is built on.
