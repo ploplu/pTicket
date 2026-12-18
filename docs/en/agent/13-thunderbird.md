@@ -6,7 +6,7 @@ If you read your mail in **Thunderbird**, the helpdesk add-on lets you work on t
 - Any e-mail in your own mailbox can be turned into a **new ticket** or **added to an existing ticket** with a click, attachments included.
 - For the e-mail you are reading, you see **which ticket it belongs to** and the sender's **open tickets**.
 
-You need Thunderbird 128 or newer and your helpdesk account. You sign in to the add-on yourself, with the same e-mail (or username) and password as on the website, or with **Sign in with Microsoft** if your helpdesk offers it.
+You need Thunderbird 128 or newer and your helpdesk account. You sign in to the add-on yourself, with the same e-mail (or username) and password as on the website, or with **Sign in with Microsoft** if your helpdesk offers it. If your administrator switched off sign-in with a helpdesk password, only Microsoft (or your company account) works.
 
 ## Installing the add-on
 

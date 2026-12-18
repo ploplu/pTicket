@@ -25,6 +25,8 @@ Answers can contain a link "View this request online". It opens that one ticket 
 
 From a ticket link, customers can ask for a login ("Email me a link") and choose a password. Signed in, they see **My requests**: all their tickets.
 
+If your administrators switched off [password sign-in](../admin/02-people.md#password-sign-in) for customers, the portal offers no login: customers then use the links in your mails, one ticket at a time.
+
 ![A customer's list of requests](../images/portal-requests.png)
 
 ![A ticket as the customer sees it](../images/portal-ticket.png)

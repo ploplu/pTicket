@@ -10,6 +10,7 @@ Open the helpdesk address in your browser. If your organisation shows the public
 - **Keep me signed in** keeps you signed in on this browser.
 - **Forgot your password?** sends you a link to choose a new password. Directory accounts change their password in the company directory instead.
 - **Sign in with Microsoft** (if your administrator switched it on): sign in with your Microsoft 365 work account on Microsoft's page, then you are back in the helpdesk. No helpdesk password and no helpdesk code are needed; Microsoft asks for its own verification if your company requires it. Your helpdesk account must use the same email address as your Microsoft account.
+- Your administrator can switch off sign-in with a helpdesk password. Then the sign-in page says *Sign-in with a password is switched off for this account*: use **Sign in with Microsoft** or your company account. If only Microsoft is left, the page shows just that button.
 
 The sign-in page checks in the background that you are not a spam robot. You see nothing of it, but your browser needs JavaScript. If the check is still running when you click **Sign in**, the button says *Checking…* for a moment.
 

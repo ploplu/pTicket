@@ -3,7 +3,7 @@
 This guide explains the **Administration** area (`/admin`) and how the helpdesk is set up and run. Daily ticket work is described in the [agent guide](../agent/README.md).
 
 1. [The administration area](01-overview.md): overview page, warnings, a setup checklist
-2. [People and access](02-people.md): admins and agents, groups, roles, customers, organizations, Active Directory / LDAP, Microsoft 365 sign-in
+2. [People and access](02-people.md): admins and agents, groups, roles, customers, organizations, sign-in: passwords, Microsoft 365, Active Directory / LDAP
 3. [Workflow](03-workflow.md): queues, statuses, ticket types, SLAs, business hours
 4. [Ticket data](04-ticket-data.md): custom fields, tags, list columns, ticket numbers
 5. [Mail](05-mail.md): mail accounts, aliases, the pre-filter, how incoming mail is processed

@@ -63,7 +63,7 @@ curl -X POST https://helpdesk.example.com/api/v1/tickets \
 
 Agents who use Thunderbird (128 or newer) can install the helpdesk add-on. It opens the helpdesk in a Thunderbird space and turns e-mails into tickets, or adds them to tickets, with one click. How agents use it is in the [agent guide, chapter 13](../agent/13-thunderbird.md).
 
-**You don't have to create anything.** Agents sign in to the add-on themselves, with their helpdesk e-mail (or directory username), password and two-step verification, or with **Sign in with Microsoft** when [Microsoft 365 sign-in](02-people.md#microsoft-365-sign-in) is on (in the browser, including the group check):
+**You don't have to create anything.** Agents sign in to the add-on themselves, with their helpdesk e-mail (or directory username), password and two-step verification, or with **Sign in with Microsoft** when [Microsoft 365 sign-in](02-people.md#microsoft-365-sign-in) is on (in the browser, including the group check). With [password sign-in](02-people.md#password-sign-in) switched off for staff, only Microsoft (or a directory account) works there too:
 
 - Agents download the add-on on the website under their name → **Security**. At the bottom of the API keys page, the **Thunderbird add-on** card has the same **Download add-on** button, and the file is also at `/thunderbird/helpdesk.xpi`.
 - Each sign-in gives the add-on its own key, which appears in the list above as **Thunderbird (Windows)** (or macOS, Linux) and acts as the agent with both permissions. The password isn't stored in Thunderbird.

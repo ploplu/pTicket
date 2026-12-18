@@ -13,7 +13,7 @@ Click **⚙ Administration** in the top bar. It is shown to everyone with at lea
 
 | Group | Sections |
 |---|---|
-| **People & access** | Admins & agents, Groups, Roles, Customers, Organizations, Active Directory / LDAP, Microsoft 365 sign-in |
+| **People & access** | Admins & agents, Groups, Roles, Customers, Organizations, Sign-in (with the tabs Password, Microsoft 365, Active Directory / LDAP) |
 | **Workflow** | Queues, Statuses, Ticket types, SLAs, Business hours |
 | **Ticket data** | Custom fields, Tags, List columns, Ticket numbers |
 | **Mail & automation** | Mail accounts, Pre-filter, Signatures, Notification templates, Event rules |
