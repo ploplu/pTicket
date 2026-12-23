@@ -2,6 +2,10 @@
 
 Every release gets a section, newest first. The version number in `VERSION` must match the newest one.
 
+## 1.4.6 (2026-12-23)
+
+- Documentation: the new **Sign-in** section of the administration (tabs Password, Microsoft 365, Active Directory / LDAP) with the password switches for staff and customers, what they change on the login page, for password resets, in the portal and in the Thunderbird add-on, and how the lockout protection works. New and updated screenshots; the security notes describe how the switches are enforced.
+
 ## 1.4.5 (2026-12-13)
 
 - **Switch off sign-in with a helpdesk password.** New tab **Password** under Administration → People & access → **Sign-in**, with one switch for admins and agents and one for customers. Switched off, passwords stored in the helpdesk stop working on the login page and in the Thunderbird add-on, and no password reset links are sent; for customers the portal no longer offers to create a login. It applies to admins too. Directory accounts are not affected. Staff passwords can only be switched off while sign-in with Microsoft 365 or through the directory is on, and keep working if both are switched off later, so nobody gets locked out. When no password can be used at all, the login page shows only the Microsoft button.
